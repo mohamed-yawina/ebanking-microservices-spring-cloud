@@ -180,12 +180,25 @@ services:
     container_name: ebanking-ai-chatbot
     ports:
       - "8084:8084"
-    env_file:
-      - .env
+
     environment:
       CONFIG_SERVER_URL: http://config-service:8888
       EUREKA_SERVER_URL: http://discovery-service:8761/eureka/
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-service:8761/eureka/
       MCP_SERVER_URL: http://mcp-server-service:8085
+
+      # Google Gemini
+      GEMINI_API_KEY: "${GEMINI_API_KEY:?GEMINI_API_KEY is required}"
+
+      # Discord
+      DISCORD_BOT_TOKEN: "${DISCORD_BOT_TOKEN:?DISCORD_BOT_TOKEN is required}"
+      DISCORD_ALLOWED_GUILD_ID: "${DISCORD_ALLOWED_GUILD_ID:?DISCORD_ALLOWED_GUILD_ID is required}"
+      DISCORD_ALLOWED_USER_ID: "${DISCORD_ALLOWED_USER_ID:?DISCORD_ALLOWED_USER_ID is required}"
+
+      # Telegram
+      TELEGRAM_BOT_TOKEN: "${TELEGRAM_BOT_TOKEN:?TELEGRAM_BOT_TOKEN is required}"
+      TELEGRAM_ALLOWED_USER_ID: "${TELEGRAM_ALLOWED_USER_ID:?TELEGRAM_ALLOWED_USER_ID is required}"
+
     depends_on:
       discovery-service:
         condition: service_healthy
@@ -193,10 +206,11 @@ services:
         condition: service_healthy
       mcp-server-service:
         condition: service_healthy
+
     restart: unless-stopped
 
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://localhost:8084/actuator/health"]
+      test: ["CMD", "curl", "-fsS", "http://localhost:8084/actuator/health"]
       interval: 15s
       timeout: 5s
       retries: 5
