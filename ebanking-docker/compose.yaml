@@ -196,7 +196,7 @@ services:
     restart: unless-stopped
 
     healthcheck:
-      test: ["CMD-SHELL", "curl -s -o /dev/null -w '%{http_code}' http://localhost:8084/actuator/health | grep -Eq '^(200|404)$'"]
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8084/actuator/health"]
       interval: 15s
       timeout: 5s
       retries: 5
