@@ -32,6 +32,7 @@ This repository contains a modular E-Banking application developed as a **softwa
 - **Angular 22** frontend served by **Nginx** in the containerized setup
 - **Gemini-powered AI chatbot**, **MCP server**, and Telegram / Discord integrations
 - **Docker Compose** with health checks and startup dependencies
+- **Keycloak 26.4.7** with PostgreSQL 17 Alpine for OIDC identity management (E-Banking V2, phase 3)
 
 ## Architecture
 
@@ -76,6 +77,8 @@ The diagram summarizes configured routes and components; it is not a guarantee t
 | MCP Server Service | 8085 | Model Context Protocol integration |
 | Eureka Discovery | 8761 | Service registry and dashboard |
 | Config Server | 8888 | Centralized Spring configuration |
+| Keycloak | 8180 | Local OAuth2/OIDC identity provider |
+| PostgreSQL (Keycloak) | 5432 (internal) | Persistent realm and identity storage |
 
 **Gateway route definitions:** `/customers/**`, `/accounts/**`, and `/chat/**` are configured in `ebanking-config-repo/gateway-service.properties`.
 
@@ -88,6 +91,7 @@ The diagram summarizes configured routes and components; it is not a guarantee t
 | Frontend | Angular 22, TypeScript, HTML, CSS |
 | AI & integrations | Spring AI, Google Gemini, MCP, Telegram, Discord (JDA) |
 | Database | H2 in-memory database in the banking services |
+| Identity | Keycloak 26.4.7, PostgreSQL 17 Alpine, OAuth2/OIDC |
 | Infrastructure | Docker, Docker Compose, Nginx, Git |
 
 The inspected Maven files use **Spring Boot 4.1.2**; some services specify different Spring Cloud BOM patch versions. See [Limitations](#project-status-and-limitations).
@@ -142,12 +146,12 @@ On macOS/Linux:
 cp ebanking-docker/.env.example ebanking-docker/.env
 ```
 
-Edit `ebanking-docker/.env` and replace placeholders with **your own** keys and identifiers if using Gemini, Discord, or Telegram. Do not commit this file.
+Edit `ebanking-docker/.env` and replace placeholders with **your own** Keycloak administrator and database credentials, as well as keys and identifiers if using Gemini, Discord, or Telegram. Do not commit this file.
 
 ### 3. Validate the Compose configuration
 
 ```bash
-docker compose --env-file ebanking-docker/.env -f ebanking-docker/compose.yaml config
+docker compose --env-file ebanking-docker/.env -f ebanking-docker/compose.yaml config --quiet
 ```
 
 ### 4. Build and launch
@@ -169,6 +173,7 @@ docker compose -f ebanking-docker/compose.yaml logs --tail=100 gateway-service
 - **Gateway:** http://localhost:8080
 - **Eureka dashboard:** http://localhost:8761
 - **Config Server:** http://localhost:8888
+- **Keycloak:** http://localhost:8180
 
 These addresses assume successful local startup with the published Compose port mappings.
 
@@ -182,6 +187,9 @@ docker compose -f ebanking-docker/compose.yaml down
 
 ## Configuration and security
 
+- Phase 3 configures the `ebanking-realm` realm and public `ebanking-angular` client with mandatory Authorization Code + PKCE S256, RS256 access tokens (300 seconds), audience `ebanking-api`, and realm roles CLIENT/ADVISOR.
+- Keycloak imports `ebanking-docker/keycloak/ebanking-realm-realm.json` at startup when the realm is absent. PostgreSQL persists identities in the `keycloak-db-data` volume. See [Keycloak setup](docs/KEYCLOAK_SETUP.md) for architecture, startup, account creation, persistence and test commands.
+- Keycloak runs in `start-dev` mode for local development. Spring Security integration and business authorization are planned for phase 4.
 - Configuration files are maintained in `ebanking-config-repo/` and served by Spring Cloud Config.
 - The AI service uses environment variables from `ebanking-docker/.env`, based on `.env.example`.
 - The repository's `.gitignore` excludes common `.env` files, build artifacts, IDE settings, and local secrets.
@@ -189,6 +197,8 @@ docker compose -f ebanking-docker/compose.yaml down
 - This repository is a **demonstration**, not a production banking system. Production use would require a security review, authentication and authorization, HTTPS, managed secrets, persistent storage, and deployment hardening.
 
 ## Project status and limitations
+
+**E-Banking V2, phase 3:** Manual logins for the three test accounts succeeded. The historical automated run recorded 9 PASS, 1 FAIL and 9 SKIPPED. The test tools have 20 reported npm vulnerabilities, and realm import into a fresh database has not yet been tested. See [Keycloak test report](docs/KEYCLOAK_TEST_REPORT.md).
 
 The repository structure, Compose definitions, Maven dependencies, Angular package manifest, and selected configuration files were inspected to prepare this documentation. **A successful end-to-end build or runtime test has not been established by this README audit.**
 
@@ -202,6 +212,13 @@ Items to verify when running locally:
 6. **Licensing:** No license is declared in this README; check repository licensing before reuse or redistribution.
 
 ## Suggested verification commands
+
+For Keycloak (from the repository root, with Chrome installed):
+
+```powershell
+npm.cmd ci --prefix tests
+powershell -NoProfile -ExecutionPolicy Bypass -File tests/scripts/test-keycloak.ps1
+```
 
 For an individual Java module, from its directory:
 

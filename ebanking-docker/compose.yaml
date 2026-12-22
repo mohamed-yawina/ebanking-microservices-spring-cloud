@@ -235,8 +235,83 @@ services:
     restart: unless-stopped
 
     healthcheck:
-      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:80/ || exit 1"]
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:80/ || exit 1"]
       interval: 15s
       timeout: 5s
       retries: 5
       start_period: 30s
+
+  # ==========================================
+  # 9. POSTGRESQL - KEYCLOAK DATABASE
+  # ==========================================
+  keycloak-db:
+    image: postgres:17-alpine
+    container_name: ebanking-keycloak-db
+
+    environment:
+      POSTGRES_DB: "${KEYCLOAK_DB_NAME:?KEYCLOAK_DB_NAME is required}"
+      POSTGRES_USER: "${KEYCLOAK_DB_USER:?KEYCLOAK_DB_USER is required}"
+      POSTGRES_PASSWORD: "${KEYCLOAK_DB_PASSWORD:?KEYCLOAK_DB_PASSWORD is required}"
+
+    volumes:
+      - keycloak-db-data:/var/lib/postgresql/data
+
+    restart: unless-stopped
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  # ==========================================
+  # 10. KEYCLOAK IDENTITY PROVIDER
+  # ==========================================
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4.7
+    container_name: ebanking-keycloak
+
+    command: ["start-dev", "--import-realm"]
+
+    ports:
+      - "127.0.0.1:8180:8080"
+
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: "${KEYCLOAK_ADMIN:?KEYCLOAK_ADMIN is required}"
+      KC_BOOTSTRAP_ADMIN_PASSWORD: "${KEYCLOAK_ADMIN_PASSWORD:?KEYCLOAK_ADMIN_PASSWORD is required}"
+
+      KC_DB: postgres
+      KC_DB_URL: "jdbc:postgresql://keycloak-db:5432/${KEYCLOAK_DB_NAME}"
+      KC_DB_USERNAME: "${KEYCLOAK_DB_USER}"
+      KC_DB_PASSWORD: "${KEYCLOAK_DB_PASSWORD}"
+
+      KC_HOSTNAME: http://localhost:8180
+      KC_HEALTH_ENABLED: "true"
+      KC_METRICS_ENABLED: "true"
+
+      JAVA_OPTS_KC_HEAP: "-Xms256m -Xmx768m"
+
+    depends_on:
+      keycloak-db:
+        condition: service_healthy
+
+    restart: unless-stopped
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - "bash -c 'exec 3<>/dev/tcp/localhost/9000; printf \"GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n\" >&3; grep -q \"HTTP/1.1 200\" <&3'"
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 120s
+    volumes:
+      - ./keycloak/ebanking-realm-realm.json:/opt/keycloak/data/import/ebanking-realm-realm.json:ro
+
+# ==========================================
+# PERSISTENT VOLUMES
+# ==========================================
+volumes:
+  keycloak-db-data:
+    driver: local

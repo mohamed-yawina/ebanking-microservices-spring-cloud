@@ -1,0 +1,106 @@
+{
+  "info": {
+    "_postman_id": "72dcbee8-833b-4c42-a34d-a817dfc27a12",
+    "name": "E-Banking V2 - Phase 3.8 Keycloak",
+    "description": "Local OIDC/JWT/UserInfo tests. Use the PowerShell runner to acquire access tokens with Authorization Code + PKCE S256, verify RS256 signatures against JWKS and compare subjects across users. Keep access_token empty in exported environments.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Public endpoints",
+      "item": [
+        {
+          "name": "OIDC discovery",
+          "request": { "method": "GET", "url": "{{issuer}}/.well-known/openid-configuration" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Discovery HTTP 200', () => pm.response.to.have.status(200));",
+            "pm.test('Discovery issuer and local endpoints', () => {",
+            "  const d = pm.response.json(), issuer = pm.environment.get('issuer');",
+            "  pm.expect(d.issuer).to.eql(issuer);",
+            "  pm.expect(d.authorization_endpoint).to.eql(issuer + '/protocol/openid-connect/auth');",
+            "  pm.expect(d.token_endpoint).to.eql(issuer + '/protocol/openid-connect/token');",
+            "  pm.expect(d.userinfo_endpoint).to.eql(issuer + '/protocol/openid-connect/userinfo');",
+            "  pm.expect(d.jwks_uri).to.eql(issuer + '/protocol/openid-connect/certs');",
+            "});",
+            "pm.test('Authorization Code and PKCE S256 advertised', () => {",
+            "  const d = pm.response.json();",
+            "  pm.expect(d.response_types_supported).to.include('code');",
+            "  pm.expect(d.code_challenge_methods_supported).to.include('S256');",
+            "  pm.expect(d.id_token_signing_alg_values_supported).to.include('RS256');",
+            "});"
+          ] } }]
+        },
+        {
+          "name": "JWKS",
+          "request": { "method": "GET", "url": "{{issuer}}/protocol/openid-connect/certs" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('JWKS HTTP 200', () => pm.response.to.have.status(200));",
+            "pm.test('RSA signing key for RS256', () => {",
+            "  pm.expect(pm.response.json().keys.some(k => k.kty === 'RSA' && k.use === 'sig' && k.alg === 'RS256' && k.kid && k.n && k.e)).to.eql(true);",
+            "});"
+          ] } }]
+        },
+        {
+          "name": "UserInfo without token",
+          "request": { "method": "GET", "auth": { "type": "noauth" }, "url": "{{issuer}}/protocol/openid-connect/userinfo" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Missing token HTTP 401', () => pm.response.to.have.status(401));"] } }]
+        },
+        {
+          "name": "UserInfo with invalid token",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer invalid-token" }], "url": "{{issuer}}/protocol/openid-connect/userinfo" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Invalid token HTTP 401', () => pm.response.to.have.status(401));"] } }]
+        }
+      ]
+    },
+    {
+      "name": "Authenticated user",
+      "item": [
+        {
+          "name": "UserInfo with access token",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }], "url": "{{issuer}}/protocol/openid-connect/userinfo" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "const token = pm.environment.get('access_token');",
+            "const decode = part => JSON.parse(require('buffer').Buffer.from(part, 'base64').toString('utf8'));",
+            "const parts = token.split('.');",
+            "let header = {}, claims = {};",
+            "try { header = decode(parts[0]); claims = decode(parts[1]); } catch (_) {}",
+            "pm.test('JWT RS256 and kid', () => { pm.expect(parts.length).to.eql(3); pm.expect(header.alg).to.eql('RS256'); pm.expect(header.kid).to.be.a('string').and.not.empty; });",
+            "pm.test('JWT issuer', () => pm.expect(claims.iss).to.eql(pm.environment.get('issuer')));",
+            "pm.test('JWT audience', () => pm.expect([].concat(claims.aud || [])).to.include(pm.environment.get('audience')));",
+            "pm.test('JWT lifetime 300 seconds and currently valid', () => {",
+            "  const now = Math.floor(Date.now() / 1000);",
+            "  pm.expect(claims.exp - claims.iat).to.eql(300);",
+            "  pm.expect(claims.iat).to.be.at.most(now);",
+            "  pm.expect(claims.exp).to.be.above(now);",
+            "});",
+            "pm.test('JWT username and subject', () => { pm.expect(claims.preferred_username).to.eql(pm.environment.get('expected_username')); pm.expect(claims.sub).to.be.a('string').and.not.empty; });",
+            "pm.test('JWT expected realm role', () => {",
+            "  const roles = (claims.realm_access || {}).roles || [];",
+            "  const role = pm.environment.get('expected_role');",
+            "  pm.expect(roles).to.include(role);",
+            "  pm.expect(roles).not.to.include(role === 'CLIENT' ? 'ADVISOR' : 'CLIENT');",
+            "});",
+            "pm.test('UserInfo HTTP 200', () => pm.response.to.have.status(200));",
+            "pm.test('UserInfo subject matches JWT', () => { pm.expect(claims.sub).to.be.a('string').and.not.empty; pm.expect(pm.response.json().sub).to.eql(claims.sub); });"
+          ] } }]
+        }
+      ]
+    },
+    {
+      "name": "Expired token",
+      "item": [
+        {
+          "name": "UserInfo with expired access token",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }], "url": "{{issuer}}/protocol/openid-connect/userinfo" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('JWT is expired', () => {",
+            "  const claims = JSON.parse(require('buffer').Buffer.from(pm.environment.get('access_token').split('.')[1], 'base64').toString('utf8'));",
+            "  pm.expect(claims.exp).to.be.at.most(Math.floor(Date.now() / 1000));",
+            "});",
+            "pm.test('Expired token HTTP 401', () => pm.response.to.have.status(401));"
+          ] } }]
+        }
+      ]
+    }
+  ]
+}

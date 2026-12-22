@@ -65,3 +65,4 @@ logs/
 Thumbs.db
 # Docker backups
 *.yaml.backup
+*.tmp
