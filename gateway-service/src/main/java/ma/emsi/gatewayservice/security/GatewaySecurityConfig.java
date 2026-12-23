@@ -57,6 +57,12 @@ public class GatewaySecurityConfig {
                         .pathMatchers(HttpMethod.GET, "/chat").hasAnyRole("CLIENT", "ADVISOR")
                         .pathMatchers(HttpMethod.GET, "/customers/me").hasRole("CLIENT")
                         .pathMatchers("/customers/me").denyAll()
+                        .pathMatchers(HttpMethod.GET, "/credits/me").hasRole("CLIENT")
+                        .pathMatchers("/credits/me").denyAll()
+                        .pathMatchers(HttpMethod.POST, "/credits").hasRole("CLIENT")
+                        .pathMatchers(HttpMethod.GET, "/credits").hasRole("ADVISOR")
+                        .pathMatchers(HttpMethod.GET, "/credits/{reference}").hasAnyRole("CLIENT", "ADVISOR")
+                        .pathMatchers(HttpMethod.PATCH, "/credits/{reference}/accept", "/credits/{reference}/refuse").hasRole("ADVISOR")
                         .pathMatchers(HttpMethod.GET, COLLECTION_PATHS).hasRole("ADVISOR")
                         .pathMatchers(HttpMethod.GET, ITEM_PATHS).hasAnyRole("CLIENT", "ADVISOR")
                         .pathMatchers(HttpMethod.GET, ACCOUNT_DETAIL_PATHS).hasAnyRole("CLIENT", "ADVISOR")
@@ -80,6 +86,11 @@ public class GatewaySecurityConfig {
     private UrlBasedCorsConfigurationSource corsConfigurationSource() {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/customers/me", corsFor("GET"));
+        source.registerCorsConfiguration("/credits/me", corsFor("GET"));
+        source.registerCorsConfiguration("/credits", corsFor("GET", "POST"));
+        source.registerCorsConfiguration("/credits/{reference}", corsFor("GET"));
+        source.registerCorsConfiguration("/credits/{reference}/accept", corsFor("PATCH"));
+        source.registerCorsConfiguration("/credits/{reference}/refuse", corsFor("PATCH"));
         source.registerCorsConfiguration("/chat", corsFor("GET"));
         for (String path : COLLECTION_PATHS) {
             source.registerCorsConfiguration(path, corsFor("GET", "POST"));
@@ -111,7 +122,8 @@ public class GatewaySecurityConfig {
                 "X-User", "X-User-Id", "X-Username", "X-Subject", "X-User-Sub",
                 "X-Role", "X-Roles", "X-User-Roles", "X-Principal",
                 "X-Authenticated-User", "X-Authenticated-Roles",
-                "X-Forwarded-User", "X-Forwarded-Email", "X-Forwarded-Groups");
+                "X-Forwarded-User", "X-Forwarded-Email", "X-Forwarded-Groups",
+                "X-Customer-Id", "X-Advisor-Subject", "X-Submission-Channel", "X-Channel");
 
         // Downstream identity is carried by the original Bearer token.
         return (exchange, chain) -> chain.filter(exchange.mutate()

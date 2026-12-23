@@ -316,9 +316,78 @@ services:
     volumes:
       - ./keycloak/ebanking-realm-realm.json:/opt/keycloak/data/import/ebanking-realm-realm.json:ro
 
+  # ==========================================
+  # 11. POSTGRESQL - CREDIT DATABASE
+  # ==========================================
+  credit-db:
+    image: postgres:17-alpine
+    container_name: ebanking-credit-db
+
+    environment:
+      POSTGRES_DB: "${CREDIT_DB_NAME:?CREDIT_DB_NAME is required}"
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: "${CREDIT_DB_ADMIN_PASSWORD:?CREDIT_DB_ADMIN_PASSWORD is required}"
+      CREDIT_DB_USERNAME: "${CREDIT_DB_USERNAME:?CREDIT_DB_USERNAME is required}"
+      CREDIT_DB_PASSWORD: "${CREDIT_DB_PASSWORD:?CREDIT_DB_PASSWORD is required}"
+
+    volumes:
+      - credit-db-data:/var/lib/postgresql/data
+      - ./credit-db/01-create-credit-user.sql:/docker-entrypoint-initdb.d/01-create-credit-user.sql:ro
+
+    restart: unless-stopped
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$CREDIT_DB_USERNAME\" -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  # ==========================================
+  # 12. CREDIT SERVICE
+  # ==========================================
+  credit-service:
+    build:
+      context: ../credit-service
+      dockerfile: Dockerfile
+    image: ebanking-credit-service:1.0
+    container_name: ebanking-credit
+    expose:
+      - "8083"
+    environment:
+      CONFIG_SERVER_URL: http://config-service:8888
+      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/ebanking-realm
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/ebanking-realm/protocol/openid-connect/certs
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-service:8761/eureka/
+      EUREKA_SERVER_URL: http://discovery-service:8761/eureka/
+      CREDIT_DB_URL: "${CREDIT_DB_URL:?CREDIT_DB_URL is required}"
+      CREDIT_DB_USERNAME: "${CREDIT_DB_USERNAME:?CREDIT_DB_USERNAME is required}"
+      CREDIT_DB_PASSWORD: "${CREDIT_DB_PASSWORD:?CREDIT_DB_PASSWORD is required}"
+    depends_on:
+      discovery-service:
+        condition: service_healthy
+      config-service:
+        condition: service_healthy
+      customer-service:
+        condition: service_healthy
+      credit-db:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    restart: unless-stopped
+
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8083/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
+
 # ==========================================
 # PERSISTENT VOLUMES
 # ==========================================
 volumes:
   keycloak-db-data:
+    driver: local
+  credit-db-data:
     driver: local

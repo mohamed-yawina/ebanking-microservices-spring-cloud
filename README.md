@@ -7,7 +7,7 @@
 An educational full-stack banking platform demonstrating **service discovery, centralized configuration, API routing, inter-service communication, fault tolerance, and AI-assisted interactions**.
 
 [![Java](https://img.shields.io/badge/Java-17-ED8B00?logo=openjdk&logoColor=white)](https://www.java.com/)
-[![Spring Boot](https://img.shields.io/badge/Spring_Boot-4.1.2-6DB33F?logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
+[![Spring Boot](https://img.shields.io/badge/Spring_Boot-4.1.3-6DB33F?logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
 [![Angular](https://img.shields.io/badge/Angular-22-DD0031?logo=angular&logoColor=white)](https://angular.dev/)
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](https://docs.docker.com/compose/)
 [![License](https://img.shields.io/badge/License-Not_specified-lightgrey)](#project-status-and-limitations)
@@ -25,6 +25,7 @@ This repository contains a modular E-Banking application developed as a **softwa
 ### Key capabilities
 
 - Customer and bank-account management through REST APIs
+- Secure credit requests and advisor decisions with PostgreSQL 17, Flyway and optimistic concurrency control
 - **Spring Cloud Gateway** with service-discovery-based routing
 - **Netflix Eureka** for service registration and discovery
 - **Spring Cloud Config Server** for shared configuration
@@ -59,6 +60,9 @@ This repository contains a modular E-Banking application developed as a **softwa
                                         +---- MCP Server :8085
                                         +---- Telegram / Discord
 
+     Gateway /credits/** ? Credit Service :8083 ? PostgreSQL credit_db :5432
+                            ?? Customer Service /customers/me (user JWT)
+
      Eureka Discovery :8761  |  Config Server :8888
                 Shared configuration repository
 ```
@@ -73,6 +77,8 @@ The diagram summarizes configured routes and components; it is not a guarantee t
 | Gateway Service | 8080 | API routing and service discovery |
 | Customer Service | 8081 | Customer REST endpoints |
 | E-Bank Service | 8082 | Banking and account endpoints |
+| Credit Service | 8083 (internal) | Credit requests and advisor decisions |
+| PostgreSQL (Credit) | 5432 (internal) | Persistent credit database, dedicated volume |
 | AI Chatbot Service | 8084 | Gemini-based assistant and bot integrations |
 | MCP Server Service | 8085 | Model Context Protocol integration |
 | Eureka Discovery | 8761 | Service registry and dashboard |
@@ -80,7 +86,7 @@ The diagram summarizes configured routes and components; it is not a guarantee t
 | Keycloak | 8180 | Local OAuth2/OIDC identity provider |
 | PostgreSQL (Keycloak) | 5432 (internal) | Persistent realm and identity storage |
 
-**Gateway route definitions:** `/customers/**`, `/accounts/**`, and `/chat/**` are configured in `ebanking-config-repo/gateway-service.properties`.
+**Gateway route definitions:** `/customers/**`, `/accounts/**`, `/chat/**`, and `/credits/**` are configured in `ebanking-config-repo/gateway-service.properties`.
 
 ## Technology stack
 
@@ -90,7 +96,7 @@ The diagram summarizes configured routes and components; it is not a guarantee t
 | Microservices | Spring Cloud Gateway, Eureka, Spring Cloud Config, OpenFeign, LoadBalancer, Resilience4J |
 | Frontend | Angular 22, TypeScript, HTML, CSS |
 | AI & integrations | Spring AI, Google Gemini, MCP, Telegram, Discord (JDA) |
-| Database | H2 in-memory database in the banking services |
+| Database | H2 in-memory for existing banking services; PostgreSQL 17/Flyway for Credit |
 | Identity | Keycloak 26.4.7, PostgreSQL 17 Alpine, OAuth2/OIDC |
 | Infrastructure | Docker, Docker Compose, Nginx, Git |
 
@@ -196,6 +202,29 @@ docker compose -f ebanking-docker/compose.yaml down
 - **Never commit API keys, tokens, passwords, or production customer data.**
 - This repository is a **demonstration**, not a production banking system. Production use would require a security review, authentication and authorization, HTTPS, managed secrets, persistent storage, and deployment hardening.
 
+## Credit Service (phases 6 and 7)
+
+Credit Service uses JWT-based authorization and a dedicated PostgreSQL database with Flyway V1, optimistic locking, and a persistent `credit-db-data` volume. Customer identity is resolved server-side by forwarding the authenticated JWT to `/customers/me`; the channel is ANGULAR for web submissions.
+
+| Method | Gateway path | Role |
+|---|---|---|
+| POST | `/credits` | CLIENT |
+| GET | `/credits/me` | CLIENT |
+| GET | `/credits/{reference}` | CLIENT owner or ADVISOR |
+| GET | `/credits` | ADVISOR (pagination, status, channel, period) |
+| PATCH | `/credits/{reference}/accept` | ADVISOR |
+| PATCH | `/credits/{reference}/refuse` | ADVISOR (reason required) |
+
+Set `CREDIT_DB_NAME=credit_db`, `CREDIT_DB_USERNAME=credit_app`, distinct strong `CREDIT_DB_PASSWORD` and `CREDIT_DB_ADMIN_PASSWORD`, and `CREDIT_DB_URL=jdbc:postgresql://credit-db:5432/credit_db` in ignored `ebanking-docker/.env`. The initial SQL provisions a non-superuser application database owner. Config Server supplies JWT issuer, internal JWKS and database configuration. With existing dependencies healthy, start only the Credit components and update Gateway:
+
+```powershell
+docker compose --env-file ebanking-docker/.env -f ebanking-docker/compose.yaml up -d --no-deps credit-db
+docker compose --env-file ebanking-docker/.env -f ebanking-docker/compose.yaml up -d --no-deps --build credit-service
+docker compose --env-file ebanking-docker/.env -f ebanking-docker/compose.yaml up -d --no-deps --build gateway-service
+```
+
+Phase 6: 41 Maven tests passed and no OSV finding among 210 resolved application dependencies. Phase 7: 123 Gateway tests, 23 real Gateway smoke checks, and the real Credit campaign with targeted persistence recovery passed their final scopes. All 12 containers are healthy. See [Phase 7 validation](docs/PHASE7_VALIDATION_REPORT.md) and [Credit Service validation](docs/CREDIT_SERVICE_VALIDATION_REPORT.md). Eureka convergence can briefly cause HTTP 503 after Credit restarts; Credit data remains persistent.
+
 ## Project status and limitations
 
 **E-Banking V2, phase 3:** Manual logins for the three test accounts succeeded. The historical automated run recorded 9 PASS, 1 FAIL and 9 SKIPPED. The original test tools had 20 reported npm vulnerabilities, removed with the native Node runner migration in phase 4.9.9. Realm import into a fresh database has not yet been tested. See [Keycloak test report](docs/KEYCLOAK_TEST_REPORT.md) and [security regression report](docs/SECURITY_REGRESSION_REPORT.md).
@@ -206,7 +235,7 @@ Items to verify when running locally:
 
 1. **Docker networking:** `ebanking-config-repo/ebank-service.properties` uses `http://localhost:8761/eureka/` for Eureka. Inside a container, `localhost` refers to that container, not the Eureka container. Confirm that the configuration resolves to the appropriate Docker service hostname.
 2. **Service readiness:** Compose includes health checks and `depends_on` conditions. Check container health and logs if startup is blocked.
-3. **Version alignment:** Inspected modules use Spring Boot 4.1.2, while Spring Cloud BOM patch versions differ between some modules. Verify dependency compatibility during builds.
+3. **Version alignment:** The validated Credit module uses Spring Boot 4.1.3 and Spring Cloud 2025.1.4. Verify dependency compatibility during future upgrades.
 4. **AI integrations:** Gemini, Telegram, and Discord require valid credentials and may not work with placeholder values.
 5. **Data storage:** H2 in-memory databases are suitable for development and demos, not persistent banking records.
 6. **Licensing:** No license is declared in this README; check repository licensing before reuse or redistribution.

@@ -67,6 +67,19 @@ class GatewayJwtValidationTest extends GatewaySecurityTestSupport {
     }
 
     @Test
+    void creditRouteUsesTheSameRealIssuerAndAudienceValidation() throws JOSEException {
+        String valid = sign(validClaims());
+        client.get().uri("/credits/me").headers(headers -> headers.setBearerAuth(valid))
+                .exchange().expectStatus().isOk();
+        String wrongAudience = sign(validClaims().audience("another-api"));
+        client.get().uri("/credits/me").headers(headers -> headers.setBearerAuth(wrongAudience))
+                .exchange().expectStatus().isUnauthorized();
+        String wrongIssuer = sign(validClaims().issuer("http://keycloak:8080/realms/ebanking-realm"));
+        client.get().uri("/credits/me").headers(headers -> headers.setBearerAuth(wrongIssuer))
+                .exchange().expectStatus().isUnauthorized();
+    }
+
+    @Test
     void rejectsIncorrectSignatureWithKnownKeyId() throws JOSEException {
         expectUnauthorized(sign(validClaims(), OTHER_KEY, JWSAlgorithm.RS256));
     }

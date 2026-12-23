@@ -213,6 +213,75 @@ class GatewayAuthorizationTest extends GatewaySecurityTestSupport {
                 .exchange().expectStatus().isForbidden();
     }
 
+    @ParameterizedTest
+    @CsvSource({"POST,/credits,client-token", "GET,/credits/me,client-token", "GET,/credits/CR-TEST,client-token",
+            "GET,/credits/CR-TEST,advisor-token", "GET,/credits,advisor-token",
+            "PATCH,/credits/CR-TEST/accept,advisor-token", "PATCH,/credits/CR-TEST/refuse,advisor-token"})
+    void creditAuthorizedRoutesReachUpstream(String method, String path, String token) {
+        client.method(HttpMethod.valueOf(method)).uri(path).headers(headers -> headers.setBearerAuth(token))
+                .exchange().expectStatus().isOk().expectBody(String.class).isEqualTo("upstream");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"GET,/credits,client-token", "PATCH,/credits/CR-TEST/accept,client-token",
+            "PATCH,/credits/CR-TEST/refuse,client-token", "POST,/credits,advisor-token", "GET,/credits/me,advisor-token",
+            "GET,/credits/CR-TEST,unknown-token", "PUT,/credits/CR-TEST,advisor-token", "DELETE,/credits/CR-TEST,advisor-token",
+            "POST,/credits/CR-TEST,advisor-token", "PATCH,/credits/CR-TEST,advisor-token", "GET,/credits/CR-TEST/extra,advisor-token",
+            "GET,/credits/CR-TEST/accept,advisor-token", "PATCH,/credits/me,advisor-token"})
+    void creditUnauthorizedRolesAndUndeclaredRoutesAreForbidden(String method, String path, String token) {
+        client.method(HttpMethod.valueOf(method)).uri(path).headers(headers -> headers.setBearerAuth(token))
+                .exchange().expectStatus().isForbidden();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"POST,/credits", "GET,/credits/me", "GET,/credits/CR-TEST", "GET,/credits",
+            "PATCH,/credits/CR-TEST/accept", "PATCH,/credits/CR-TEST/refuse"})
+    void creditRoutesRequireAuthentication(String method, String path) {
+        client.method(HttpMethod.valueOf(method)).uri(path).exchange().expectStatus().isUnauthorized();
+        client.method(HttpMethod.valueOf(method)).uri(path).headers(headers -> headers.setBearerAuth("invalid-token"))
+                .exchange().expectStatus().isUnauthorized();
+    }
+
+    @Test
+    void creditForwardingPreservesBearerAndStripsUntrustedHeaders() {
+        client.get().uri("/credits/me").headers(headers -> headers.setBearerAuth("client-token"))
+                .header("X-Customer-Id", "999").header("X-Advisor-Subject", "fake-advisor")
+                .header("X-Submission-Channel", "TELEGRAM").header("X-Channel", "TELEGRAM").header("X-Roles", "ADVISOR")
+                .exchange().expectStatus().isOk().expectHeader().valueEquals("X-Test-Original-Authorization", "true")
+                .expectHeader().valueEquals("X-Test-Spoofed-Identity", "false");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"POST,/credits", "GET,/credits/me", "GET,/credits/CR-TEST", "GET,/credits",
+            "PATCH,/credits/CR-TEST/accept", "PATCH,/credits/CR-TEST/refuse"})
+    void creditPreflightAllowsDeclaredMethodForAngular(String method, String path) {
+        client.options().uri(path).header(HttpHeaders.ORIGIN, ANGULAR_ORIGIN)
+                .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, method)
+                .header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "authorization, content-type")
+                .exchange().expectStatus().isOk().expectHeader().valueEquals(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, ANGULAR_ORIGIN)
+                .expectHeader().valueMatches(HttpHeaders.ACCESS_CONTROL_ALLOW_METHODS, ".*" + method + ".*");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"PATCH,/credits/me", "PATCH,/credits/CR-TEST", "DELETE,/credits/CR-TEST", "GET,/credits/CR-TEST/accept", "PATCH,/credits/CR-TEST/extra"})
+    void creditPreflightRejectsUndeclaredMethodsAndRoutes(String method, String path) {
+        client.options().uri(path).header(HttpHeaders.ORIGIN, ANGULAR_ORIGIN)
+                .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, method).exchange().expectStatus().isForbidden();
+    }
+
+    @Test
+    void creditPatchPreflightRejectsForeignOriginAndDoesNotAllowIdentityHeaders() {
+        client.options().uri("/credits/CR-TEST/accept").header(HttpHeaders.ORIGIN, "http://other.example")
+                .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "PATCH").exchange().expectStatus().isForbidden();
+        client.options().uri("/credits/CR-TEST/accept").header(HttpHeaders.ORIGIN, ANGULAR_ORIGIN)
+                .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "PATCH")
+                .header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "authorization,x-advisor-subject").exchange().expectStatus().isOk()
+                .expectHeader().valueMatches(HttpHeaders.ACCESS_CONTROL_ALLOW_HEADERS, "(?i)^authorization$");
+        client.options().uri("/credits/CR-TEST/accept").header(HttpHeaders.ORIGIN, ANGULAR_ORIGIN)
+                .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "PATCH")
+                .header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "x-advisor-subject").exchange().expectStatus().isForbidden();
+    }
+
     @TestConfiguration(proxyBeanMethods = false)
     static class SimulatedJwtConfiguration {
 

@@ -43,7 +43,11 @@ abstract class GatewaySecurityTestSupport {
                         .header("X-Test-Spoofed-Identity", Boolean.toString(
                                 request.requestHeaders().contains("X-User-Id")
                                         || request.requestHeaders().contains("X-Roles")
-                                        || request.requestHeaders().contains("X-Forwarded-User")))
+                                        || request.requestHeaders().contains("X-Forwarded-User")
+                                        || request.requestHeaders().contains("X-Customer-Id")
+                                        || request.requestHeaders().contains("X-Advisor-Subject")
+                                        || request.requestHeaders().contains("X-Submission-Channel")
+                                        || request.requestHeaders().contains("X-Channel")))
                         .sendString(Mono.just("upstream")))
                 .bindNow();
     }
@@ -54,6 +58,7 @@ abstract class GatewaySecurityTestSupport {
         registerRoute(registry, 0, "customer-route", "/customers/**", uri);
         registerRoute(registry, 1, "ebank-route", "/accounts/**", uri);
         registerRoute(registry, 2, "ai-chatbot-route", "/chat/**", uri);
+        registerRoute(registry, 3, "credit-route", "/credits,/credits/**", uri);
     }
 
     private static void registerRoute(DynamicPropertyRegistry registry, int index, String id, String path, String uri) {
