@@ -4,7 +4,7 @@ import { catchError, defer, from, map, of, switchMap, throwError } from 'rxjs';
 import { AuthService } from './auth.service';
 
 const GATEWAY_ORIGIN = 'http://localhost:8080';
-const API_PATH = /^\/(?:customers(?:\/(?:me|\d+))?|accounts(?:\/(?:customer\/\d+|[A-Za-z0-9_-]+(?:\/details)?))?|chat)$/;
+const API_PATH = /^\/(?:customers(?:\/(?:me|\d+))?|accounts(?:\/(?:customer\/\d+|[A-Za-z0-9_-]+(?:\/details)?))?|credits(?:\/(?:me|[A-Za-z0-9_-]+(?:\/(?:accept|refuse))?)?)?|chat)$/;
 
 function gatewayPath(rawUrl: string, document: Document): string | undefined {
   try {

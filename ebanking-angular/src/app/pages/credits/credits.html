@@ -1,0 +1,70 @@
+<section class="credits-page">
+  <header class="page-header">
+    <div><h1>{{ advisor ? 'Credit requests' : 'Mes demandes de crédit' }}</h1>
+      <p>{{ advisor ? 'Consultez et traitez les demandes reçues.' : 'Suivez vos demandes et leur décision.' }}</p></div>
+  </header>
+
+  @if (error) { <div class="alert error" role="alert">{{ error }}</div> }
+  @if (success) { <div class="alert success" role="status">{{ success }}</div> }
+
+  @if (!advisor) {
+    <form class="credit-form" (ngSubmit)="$event.preventDefault(); prepareConfirmation()">
+      <h2>Nouvelle demande</h2>
+      <label>Montant demandé
+        <input name="amount" type="number" min="0.01" step="0.01" required [(ngModel)]="amount">
+      </label>
+      <label>Durée (mois)
+        <input name="durationMonths" type="number" min="1" step="1" required [(ngModel)]="durationMonths">
+      </label>
+      <button class="primary-btn" type="button" (click)="prepareConfirmation()" [disabled]="saving">Vérifier la demande</button>
+    </form>
+    @if (showConfirmation && amount !== null && durationMonths !== null && amount > 0 && durationMonths > 0) {
+      <div class="confirm" role="group" aria-label="Confirmation de la demande">
+        <p>Confirmez-vous une demande de {{ amount | currency:'MAD':'symbol':'1.2-2' }} sur {{ durationMonths }} mois ?</p>
+        <button type="button" class="primary-btn" (click)="submit()" [disabled]="saving">Confirmer l’envoi</button>
+        <button type="button" class="secondary-btn" (click)="showConfirmation = false">Modifier</button>
+      </div>
+    }
+  } @else {
+    <div class="filters">
+      <label>Statut <select [(ngModel)]="statusFilter" name="status"><option value="">Tous</option>
+        <option value="PENDING">En attente</option><option value="ACCEPTED">Acceptée</option><option value="REFUSED">Refusée</option></select></label>
+      <label>Canal <select [(ngModel)]="channelFilter" name="channel"><option value="">Tous</option><option value="ANGULAR">Angular</option><option value="TELEGRAM">Telegram</option></select></label>
+      <label>Du <input type="date" [(ngModel)]="from" name="from"></label>
+      <label>Au <input type="date" [(ngModel)]="to" name="to"></label>
+      <button class="primary-btn" type="button" (click)="applyFilters()">Filtrer</button>
+    </div>
+  }
+
+  @if (loading) { <p class="state" role="status">Chargement des demandes…</p> }
+  @else if (!requests.length) { <p class="state">Aucune demande à afficher.</p> }
+  @else {
+    <div class="table-wrap"><table><thead><tr><th>Référence</th><th>Montant</th><th>Durée</th><th>Statut</th><th>Soumise le</th><th></th></tr></thead>
+      <tbody>@for (item of requests; track item.id) { <tr>
+        <td>{{ item.reference }}</td><td>{{ item.amount | currency:'MAD':'symbol':'1.2-2' }}</td><td>{{ item.durationMonths }} mois</td>
+        <td><span class="badge" [class]="'badge ' + item.status.toLowerCase()">{{ item.status }}</span></td>
+        <td>{{ item.submittedAt | date:'mediumDate' }}</td><td><button class="secondary-btn" type="button" (click)="view(item)">Détails</button></td>
+      </tr> }</tbody></table></div>
+    <div class="pagination"><button class="secondary-btn" (click)="changePage(-1)" [disabled]="page === 0">Précédent</button>
+      <span>Page {{ page + 1 }} / {{ totalPages || 1 }}</span><button class="secondary-btn" (click)="changePage(1)" [disabled]="page + 1 >= totalPages">Suivant</button></div>
+  }
+
+  @if (selected; as item) {
+    <article class="details" aria-label="Détail de la demande">
+      <div class="details-heading"><h2>{{ item.reference }}</h2><button class="secondary-btn" (click)="selected = null">Fermer</button></div>
+      <dl><dt>Montant</dt><dd>{{ item.amount | currency:'MAD':'symbol':'1.2-2' }}</dd>
+        <dt>Durée</dt><dd>{{ item.durationMonths }} mois</dd><dt>Statut</dt><dd>{{ item.status }}</dd>
+        <dt>Soumise le</dt><dd>{{ item.submittedAt | date:'medium' }}</dd>
+        @if (item.decidedAt) { <dt>Décidée le</dt><dd>{{ item.decidedAt | date:'medium' }}</dd> }
+        @if (item.status === 'REFUSED' && item.decisionReason) { <dt>Motif du refus</dt><dd>{{ item.decisionReason }}</dd> }
+        @if (advisor && item.advisorSubject) { <dt>Conseiller</dt><dd>{{ item.advisorSubject }}</dd> }
+      </dl>
+      @if (advisor && item.status === 'PENDING') {
+        <label>Motif de décision (obligatoire pour un refus)
+          <textarea name="decisionReason" rows="3" [(ngModel)]="decisionReason" maxlength="500"></textarea></label>
+        <div class="decision-actions"><button class="primary-btn" (click)="decide('accept')" [disabled]="saving">Accepter</button>
+          <button class="danger-btn" (click)="decide('refuse')" [disabled]="saving || !decisionReason.trim()">Refuser</button></div>
+      }
+    </article>
+  }
+</section>

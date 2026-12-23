@@ -225,6 +225,12 @@ docker compose --env-file ebanking-docker/.env -f ebanking-docker/compose.yaml u
 
 Phase 6: 41 Maven tests passed and no OSV finding among 210 resolved application dependencies. Phase 7: 123 Gateway tests, 23 real Gateway smoke checks, and the real Credit campaign with targeted persistence recovery passed their final scopes. All 12 containers are healthy. See [Phase 7 validation](docs/PHASE7_VALIDATION_REPORT.md) and [Credit Service validation](docs/CREDIT_SERVICE_VALIDATION_REPORT.md). Eureka convergence can briefly cause HTTP 503 after Credit restarts; Credit data remains persistent.
 
+### Angular credit requests (phases 8 and 9)
+
+The Angular `/credits` page uses the existing in-memory Keycloak PKCE session, role guard and Gateway-only JWT interceptor. CLIENT can submit an amount and duration after confirmation, then view their own paginated request history, details, status and refusal reason. ADVISOR can filter the global paginated queue by status, channel and date period, inspect a request, and accept or refuse a pending request (a refusal reason is required). The client ID, channel, status and advisor identity are never supplied as trusted client input; Credit Service remains authoritative for identity, ownership and transitions.
+
+Credit requests are sent to `GET/POST/PATCH /api/credits...` from the browser; Nginx and the Angular dev proxy forward these same-origin calls to Gateway, which routes to Credit Service. Existing REST endpoints and role matrix are listed above. Angular tests: `cd ebanking-angular; npm test -- --run`; production build: `npm run build`; browser PKCE/E2E runner: `node tests/oidc-e2e.cjs --credits` (manual Keycloak sign-in is required for client1, client2 and advisor1 when their isolated browser contexts open). Do not paste or record tokens. Docker frontend rebuild, when authorized, is limited to `docker compose --env-file ebanking-docker/.env -f ebanking-docker/compose.yaml build angular` followed by recreating only `angular`.
+
 ## Project status and limitations
 
 **E-Banking V2, phase 3:** Manual logins for the three test accounts succeeded. The historical automated run recorded 9 PASS, 1 FAIL and 9 SKIPPED. The original test tools had 20 reported npm vulnerabilities, removed with the native Node runner migration in phase 4.9.9. Realm import into a fresh database has not yet been tested. See [Keycloak test report](docs/KEYCLOAK_TEST_REPORT.md) and [security regression report](docs/SECURITY_REGRESSION_REPORT.md).

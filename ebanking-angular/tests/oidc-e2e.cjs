@@ -14,6 +14,7 @@ const rbacOnly = process.argv.includes('--rbac');
 const interfacesOnly = process.argv.includes('--interfaces');
 const apiOnly = process.argv.includes('--api');
 const deployedOnly = process.argv.includes('--deployed');
+const creditsOnly = process.argv.includes('--credits');
 const { observeApi, deployedLifecycle } = require('./deployed-e2e.cjs');
 const apiUser = process.argv.find(arg => arg.startsWith('--api-user='))?.slice('--api-user='.length);
 if (apiUser && (!apiOnly || !users.some(([name]) => name === apiUser))) throw new Error('Invalid API user selection');
@@ -360,16 +361,76 @@ async function interfacesLifecycle(page, identity) {
   return { profileId, accountIds };
 }
 
+async function creditsLifecycle(page, identity, traffic, check) {
+  const { username, role } = identity;
+  const advisor = role === 'ADVISOR';
+  const link = page.locator('app-sidebar nav a[href="/credits"]');
+  check(username, 'Lien Crédit visible pour le rôle autorisé', await link.count() === 1);
+  await link.click();
+  await page.waitForURL(origin + '/credits');
+  const element = page.locator('app-credits');
+  await element.waitFor({ timeout: 20000 });
+  const expectedPath = advisor ? '/api/credits' : '/api/credits/me';
+  const response = await (async () => {
+    const deadline = Date.now() + 20000;
+    while (Date.now() < deadline) {
+      const found = traffic.entries.find(item => item.path === expectedPath);
+      if (found) return found;
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    throw new Error('Credit API response not observed');
+  })();
+  check(username, 'Historique Crédit réel rendu via Gateway et JWT', response.status === 200
+    && response.authorization?.startsWith('Bearer ') && Array.isArray(response.data?.content));
+  if (advisor) {
+    check(username, 'Filtres ADVISOR visibles', await page.locator('app-credits select[name="status"]').count() === 1
+      && await page.locator('app-credits select[name="channel"]').count() === 1
+      && await page.locator('app-credits input[name="from"]').count() === 1
+      && await page.locator('app-credits input[name="to"]').count() === 1);
+    const first = response.data.content[0];
+    if (first) {
+      const row = page.locator('app-credits tbody tr').filter({ hasText: first.reference });
+      await row.getByRole('button', { name: 'Détails' }).click();
+      const detailPath = '/api/credits/' + encodeURIComponent(first.reference);
+      const detail = await (async () => {
+        const end = Date.now() + 15000;
+        while (Date.now() < end) { const found = traffic.entries.find(item => item.path === detailPath); if (found) return found; await new Promise(resolve => setTimeout(resolve, 100)); }
+        throw new Error('Credit detail response not observed');
+      })();
+      check(username, 'Détail Crédit ADVISOR authentifié', detail.status === 200 && detail.data?.reference === first.reference);
+      if (first.status === 'PENDING') check(username, 'Motif exigé avant refus ADVISOR',
+        await page.getByRole('button', { name: 'Refuser' }).isDisabled());
+    } else check(username, 'État vide ADVISOR', (await element.innerText()).includes('Aucune demande'));
+  } else {
+    check(username, 'Création réservée au CLIENT / identité non saisie',
+      await page.locator('app-credits input[name="amount"]').count() === 1
+      && await page.locator('app-credits input[name="durationMonths"]').count() === 1
+      && await page.locator('app-credits input[name="customerId"], app-credits input[name="channel"]').count() === 0);
+    check(username, 'Historique personnel et absence de filtres globaux',
+      await page.locator('app-credits select[name="status"]').count() === 0
+      && await page.locator('app-credits textarea[name="decisionReason"]').count() === 0);
+  }
+}
+
+function safeBrowserError(error) {
+  const value = error instanceof Error ? `${error.name}: ${error.message}\n${error.stack || ''}` : String(error);
+  return value
+    .replace(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g, '[JWT REDACTED]')
+    .replace(/\bBearer\s+\S+/gi, 'Bearer [REDACTED]')
+    .replace(/(access_token|refresh_token|id_token|code_verifier|password|client_secret|authorization|code)=([^&\s]+)/gi, '$1=[REDACTED]')
+    .slice(0, 1800);
+}
+
 async function runUser(browser, username, jwks) {
   const context = await browser.newContext({ serviceWorkers: 'block' });
   let observer;
   try {
     const page = await context.newPage();
-    const traffic = deployedOnly ? observeApi(page) : null;
+    const traffic = (deployedOnly || creditsOnly) ? observeApi(page) : null;
     let authorization;
     let apiBeforeAuthentication = 0;
     let tokenReceived = false;
-    if (rbacOnly || deployedOnly) {
+    if (rbacOnly || deployedOnly || creditsOnly) {
       page.on('request', request => { if (!tokenReceived && request.url().startsWith(origin + '/api/')) apiBeforeAuthentication++; });
       page.on('response', response => {
         if (response.url() === oidc + '/token' && response.ok()) tokenReceived = true;
@@ -385,10 +446,10 @@ async function runUser(browser, username, jwks) {
       }
     });
     let tokenResponse;
-    if (rbacOnly || deployedOnly) {
+    if (rbacOnly || deployedOnly || creditsOnly) {
       tokenResponse = tokenReply(page, 'authorization_code');
       console.log(`Connexion manuelle requise via URL protégée : ${username}`);
-      await page.goto(origin + (deployedOnly ? '/accounts' : '/customers'), { waitUntil: 'domcontentloaded', timeout: 30000 });
+      await page.goto(origin + ((deployedOnly || creditsOnly) ? '/accounts' : '/customers'), { waitUntil: 'domcontentloaded', timeout: 30000 });
     } else {
       await page.goto(origin, { waitUntil: 'domcontentloaded', timeout: 30000 });
       const login = page.getByRole('button', { name: 'Connexion', exact: true });
@@ -412,7 +473,7 @@ async function runUser(browser, username, jwks) {
     const verifier = form.get('code_verifier');
     if (rbacOnly) check(username, 'Anonyme : redirection Keycloak automatique avec URL cible et aucun appel métier prématuré',
       authorization?.get('redirect_uri') === origin + '/customers' && apiBeforeAuthentication === 0);
-    if (deployedOnly) check(username, 'Protected deep link / no premature API request', authorization?.get('redirect_uri') === origin + '/accounts' && apiBeforeAuthentication === 0);
+    if (deployedOnly || creditsOnly) check(username, 'Protected deep link / no premature API request', authorization?.get('redirect_uri') === origin + '/accounts' && apiBeforeAuthentication === 0);
     check(username, 'Authorization Code / client public / PKCE S256', authorization?.get('response_type') === 'code'
       && authorization.get('client_id') === 'ebanking-angular' && authorization.get('response_mode') === 'fragment'
       && authorization.get('code_challenge_method') === 'S256' && Boolean(challenge) && !form.has('client_secret'));
@@ -425,9 +486,10 @@ async function runUser(browser, username, jwks) {
     const identity = await validateJwt(username, payload.access_token, jwks);
     if (!identity) return null;
     const { claims, username: authenticatedUser, role: authenticatedRole } = identity;
-    if (deployedOnly) {
+    if (deployedOnly || creditsOnly) {
       check(username, 'Requested account authenticated', authenticatedUser === username);
-      const deployed = await deployedLifecycle(page, identity, payload, traffic, check, validateJwt, tokenReply, jwks);
+      const deployed = creditsOnly ? (await creditsLifecycle(page, identity, traffic, check), {})
+        : await deployedLifecycle(page, identity, payload, traffic, check, validateJwt, tokenReply, jwks);
       return { username: authenticatedUser, subject: claims.sub, role: authenticatedRole, ...deployed };
     }
 
@@ -443,7 +505,8 @@ async function runUser(browser, username, jwks) {
     if (rbacOnly) await rbacLifecycle(page, identity, payload, jwks);
     const interfaces = interfacesOnly ? await interfacesLifecycle(page, identity) : apiOnly ? await apiLifecycle(page, identity, payload, navigateAngular, check) : {};
     return { username: authenticatedUser, subject: claims.sub, role: authenticatedRole, ...interfaces };
-  } catch (_) {
+  } catch (error) {
+    console.log(`Diagnostic | ${username} | ${safeBrowserError(error)}`);
     check(username, 'Campagne navigateur complète', false);
     return null;
   } finally {
@@ -466,7 +529,7 @@ async function runUser(browser, username, jwks) {
   const browser = await chromium.launch({ channel: 'chrome', headless: false });
   try {
     const identities = [];
-    const selected = apiUser ? users.filter(([name]) => name === apiUser) : (interfacesOnly || apiOnly || deployedOnly) ? [users[2], users[0], users[1]] : httpOnly ? [users[2], users[0]] : sessionOnly ? users.slice(0, 1) : users;
+    const selected = apiUser ? users.filter(([name]) => name === apiUser) : (interfacesOnly || apiOnly || deployedOnly || creditsOnly) ? [users[2], users[0], users[1]] : httpOnly ? [users[2], users[0]] : sessionOnly ? users.slice(0, 1) : users;
     for (const [username] of selected) identities.push(await runUser(browser, username, jwks));
     if (apiUser) check('Identités', 'Compte ciblé authentifié', identities.length === 1 && identities[0]?.username === apiUser);
     else if (httpOnly) check('Identités', 'CLIENT et ADVISOR distincts testés', identities.every(Boolean)
