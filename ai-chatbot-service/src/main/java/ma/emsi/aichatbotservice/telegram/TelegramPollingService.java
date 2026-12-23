@@ -1,12 +1,12 @@
-
 package ma.emsi.aichatbotservice.telegram;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
-import ma.emsi.aichatbotservice.services.AiChatService;
+import ma.emsi.aichatbotservice.services.BankingChannelAccess;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
@@ -14,16 +14,14 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 @Service
+@ConditionalOnProperty(name = "telegram.bot.enabled", havingValue = "true", matchIfMissing = true)
 public class TelegramPollingService {
 
     private final RestClient restClient;
     private final TelegramBotService telegramBotService;
-    private final AiChatService aiChatService;
     private final ObjectMapper objectMapper;
     private final Long allowedUserId;
-
-    private final ExecutorService executor =
-            Executors.newSingleThreadExecutor();
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
     private volatile boolean running = true;
     private long offset = 0;
@@ -32,16 +30,10 @@ public class TelegramPollingService {
             @Value("${telegram.bot.token}") String token,
             @Value("${telegram.bot.allowed-user-id}") Long allowedUserId,
             TelegramBotService telegramBotService,
-            AiChatService aiChatService,
             ObjectMapper objectMapper) {
-
-        this.restClient = RestClient.builder()
-                .baseUrl("https://api.telegram.org/bot" + token)
-                .build();
-
+        this.restClient = RestClient.builder().baseUrl("https://api.telegram.org/bot" + token).build();
         this.allowedUserId = allowedUserId;
         this.telegramBotService = telegramBotService;
-        this.aiChatService = aiChatService;
         this.objectMapper = objectMapper;
     }
 
@@ -51,97 +43,25 @@ public class TelegramPollingService {
     }
 
     private void pollMessages() {
-
         while (running && !Thread.currentThread().isInterrupted()) {
             try {
                 String response = restClient.get()
-                        .uri(uriBuilder -> uriBuilder
-                                .path("/getUpdates")
-                                .queryParam("offset", offset)
-                                .queryParam("timeout", 20)
-                                .build())
-                        .retrieve()
-                        .body(String.class);
-
-                JsonNode root = objectMapper.readTree(response);
-                JsonNode updates = root.path("result");
-
+                        .uri(uriBuilder -> uriBuilder.path("/getUpdates")
+                                .queryParam("offset", offset).queryParam("timeout", 20).build())
+                        .retrieve().body(String.class);
+                JsonNode updates = objectMapper.readTree(response).path("result");
                 if (!updates.isArray()) {
                     continue;
                 }
-
                 for (JsonNode update : updates) {
                     offset = update.path("update_id").asLong() + 1;
-
-                    JsonNode message = update.path("message");
-
-                    if (message.isMissingNode()) {
-                        continue;
-                    }
-
-                    long userId = message.path("from")
-                            .path("id").asLong();
-
-                    long chatId = message.path("chat")
-                            .path("id").asLong();
-
-                    String text = message.path("text").asText("");
-
-                    if (userId != allowedUserId) {
-                        telegramBotService.sendMessage(
-                                chatId,
-                                "Accès non autorisé."
-                        );
-                        continue;
-                    }
-
-                    if (text.isBlank()) {
-                        continue;
-                    }
-
-                    if (text.equals("/start")) {
-                        telegramBotService.sendMessage(
-                                chatId,
-                                "Bienvenue dans EBanking AI ! " +
-                                        "Pose-moi une question sur les clients " +
-                                        "ou les comptes bancaires."
-                        );
-                        continue;
-                    }
-
-                    try {
-                        String answer = aiChatService.ask(text);
-
-                        telegramBotService.sendMessage(
-                                chatId,
-                                answer == null || answer.isBlank()
-                                        ? "Aucune réponse disponible."
-                                        : answer
-                        );
-
-                    } catch (Exception e) {
-                        System.err.println(
-                                "Erreur chatbot Telegram : " +
-                                        e.getMessage()
-                        );
-
-                        telegramBotService.sendMessage(
-                                chatId,
-                                "Une erreur est survenue lors du " +
-                                        "traitement de ta demande."
-                        );
-                    }
+                    handleMessage(update.path("message"));
                 }
-
-            } catch (Exception e) {
+            } catch (Exception exception) {
                 if (!running) {
                     break;
                 }
-
-                System.err.println(
-                        "Erreur Telegram polling : " + e.getMessage()
-                );
-
+                System.err.println("Erreur Telegram polling.");
                 try {
                     Thread.sleep(3000);
                 } catch (InterruptedException interrupted) {
@@ -149,6 +69,23 @@ public class TelegramPollingService {
                     break;
                 }
             }
+        }
+    }
+
+    void handleMessage(JsonNode message) {
+        if (message.isMissingNode()) {
+            return;
+        }
+        long userId = message.path("from").path("id").asLong();
+        long chatId = message.path("chat").path("id").asLong();
+        String text = message.path("text").asText("");
+        if (userId != allowedUserId) {
+            telegramBotService.sendMessage(chatId, "Accès non autorisé.");
+            return;
+        }
+        if (!text.isBlank()) {
+            // A Telegram allowlist entry cannot establish a banking identity.
+            telegramBotService.sendMessage(chatId, BankingChannelAccess.IDENTITY_REQUIRED);
         }
     }
 

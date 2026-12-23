@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "72dcbee8-833b-4c42-a34d-a817dfc27a12",
     "name": "E-Banking V2 - Phase 3.8 Keycloak",
-    "description": "Local OIDC/JWT/UserInfo tests. Use the PowerShell runner to acquire access tokens with Authorization Code + PKCE S256, verify RS256 signatures against JWKS and compare subjects across users. Keep access_token empty in exported environments.",
+    "description": "Local OIDC/JWT/UserInfo tests. The PowerShell runner uses Newman for public endpoints and Node crypto/fetch for real tokens and RS256 signature validation. Use Authorization Code + PKCE S256 with the local fragment callback. Keep access_token empty in exported environments; authenticated folders are for local manual checks only.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -69,14 +69,17 @@
             "pm.test('JWT audience', () => pm.expect([].concat(claims.aud || [])).to.include(pm.environment.get('audience')));",
             "pm.test('JWT lifetime 300 seconds and currently valid', () => {",
             "  const now = Math.floor(Date.now() / 1000);",
+            "  pm.expect(Number.isInteger(claims.exp) && Number.isInteger(claims.iat)).to.eql(true);",
             "  pm.expect(claims.exp - claims.iat).to.eql(300);",
             "  pm.expect(claims.iat).to.be.at.most(now);",
             "  pm.expect(claims.exp).to.be.above(now);",
             "});",
-            "pm.test('JWT username and subject', () => { pm.expect(claims.preferred_username).to.eql(pm.environment.get('expected_username')); pm.expect(claims.sub).to.be.a('string').and.not.empty; });",
+            "pm.test('JWT nbf if present', () => { pm.expect(claims.nbf === undefined || (Number.isInteger(claims.nbf) && claims.nbf <= Math.floor(Date.now() / 1000))).to.eql(true); });",
+            "pm.test('JWT username and subject', () => { pm.expect(claims.preferred_username).to.eql(pm.environment.get('expected_username')); pm.expect(claims.sub).to.be.a('string'); pm.expect(claims.sub.trim()).not.to.be.empty; });",
             "pm.test('JWT expected realm role', () => {",
             "  const roles = (claims.realm_access || {}).roles || [];",
             "  const role = pm.environment.get('expected_role');",
+            "  pm.expect(Array.isArray(roles) && roles.every(r => typeof r === 'string')).to.eql(true);",
             "  pm.expect(roles).to.include(role);",
             "  pm.expect(roles).not.to.include(role === 'CLIENT' ? 'ADVISOR' : 'CLIENT');",
             "});",

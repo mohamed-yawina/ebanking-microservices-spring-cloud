@@ -78,19 +78,21 @@ Le service démarre avec `start-dev --import-realm`. Le fichier `ebanking-docker
 
 Le volume nommé `keycloak-db-data` stocke les données sous `/var/lib/postgresql/data`. Un arrêt ou redémarrage ordinaire conserve les données. Éviter `docker compose down -v` et la suppression du volume. L’import sur une base vierge reste à valider dans un environnement isolé.
 
-## Tests Postman et Newman
+## Tests Postman et runner Node
 
 Les fichiers suivants se trouvent dans `tests/postman/` :
 
 - `keycloak.postman_collection.json` : Discovery, JWKS, UserInfo sans token, token invalide, token valide et token expiré.
 - `keycloak-local.postman_environment.json` : paramètres locaux, variable `access_token` vide.
 
-Importer les deux fichiers dans Postman pour des contrôles locaux. Garder les tokens dans des variables locales temporaires sans synchronisation ni export. Pour une acquisition PKCE et une vérification cryptographique complète, utiliser le script Newman/Playwright :
+Importer les deux fichiers dans Postman pour des contrôles locaux. Garder les tokens dans des variables locales temporaires sans synchronisation ni export. Pour une acquisition PKCE et une vérification cryptographique complète, utiliser le runner Node/Playwright :
 
 ```powershell
 npm.cmd ci --prefix tests
 powershell -NoProfile -ExecutionPolicy Bypass -File tests/scripts/test-keycloak.ps1
 ```
+
+L'option `-PublicOnly` exécute les sept assertions OIDC/JWKS/UserInfo avec `fetch`, sans navigateur ni token réel. Newman a été retiré du runner en mission 4.9.9 ; les collections Postman restent utilisables manuellement.
 
 Saisir les mots de passe directement dans les fenêtres Chrome successives. Le script vérifie les signatures RS256 via JWKS, les claims JWT, les rôles, les sujets distincts, UserInfo et l’expiration naturelle. `-SkipLogin` limite les contrôles aux endpoints publics. `-SkipExpired` désactive l’attente du token expiré. Chaque exécution régénère le rapport automatisé, conserver une copie de l’historique si nécessaire.
 
@@ -98,7 +100,7 @@ Saisir les mots de passe directement dans les fenêtres Chrome successives. Le s
 
 - Les connexions manuelles des trois comptes ont réussi, selon la validation manuelle consignée pour la phase 3.
 - L’exécution automatisée historique compte **9 PASS, 1 FAIL, 9 SKIPPED**. Voir [le rapport](KEYCLOAK_TEST_REPORT.md) pour le détail et les vérifications JWT toujours en attente.
-- Les outils de test npm présentent 20 vulnérabilités signalées. Leur analyse et leur remédiation restent à effectuer.
+- La phase 3 avait signalé 20 vulnérabilités npm dans les outils de test. La migration Node de la mission 4.9.9 retire Newman ; l'audit du lockfile du runner est désormais à zéro vulnérabilité signalée. Voir [le rapport de non-régression](SECURITY_REGRESSION_REPORT.md).
 - L’import sur une base PostgreSQL vierge reste non testé.
 - En phase 4, intégrer Spring Security et la validation des JWT au Gateway et aux microservices, puis tester les autorisations métier CLIENT/ADVISOR, les refus 401/403 et l’isolation des données entre clients. Reprendre les contrôles automatisés non concluants de la phase 3.
 - `start-dev` est réservé au développement local. Une configuration de production nécessite notamment HTTPS, gestion des secrets, sauvegardes et durcissement de Keycloak.

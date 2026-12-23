@@ -13,7 +13,7 @@ services:
     image: ebanking-discovery-service:1.0
     container_name: ebanking-discovery
     ports:
-      - "8761:8761"
+      - "127.0.0.1:8761:8761"
     environment:
       EUREKA_HOSTNAME: discovery-service
     restart: unless-stopped
@@ -35,7 +35,7 @@ services:
     image: ebanking-config-service:1.0
     container_name: ebanking-config
     ports:
-      - "8888:8888"
+      - "127.0.0.1:8888:8888"
     volumes:
       - ../ebanking-config-repo:/config-repo:ro
     environment:
@@ -59,9 +59,12 @@ services:
     image: ebanking-customer-service:1.0
     container_name: ebanking-customer
     ports:
-      - "8081:8081"
+      - "127.0.0.1:8081:8081"
     environment:
       CONFIG_SERVER_URL: http://config-service:8888
+      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/ebanking-realm
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/ebanking-realm/protocol/openid-connect/certs
+      CUSTOMER_KEYCLOAK_ASSOCIATIONS: "${CUSTOMER_KEYCLOAK_ASSOCIATIONS:-}"
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-service:8761/eureka/
       EUREKA_SERVER_URL: http://discovery-service:8761/eureka/
     depends_on:
@@ -72,7 +75,7 @@ services:
     restart: unless-stopped
 
     healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://localhost:8081/customers"]
+      test: ["CMD", "curl", "-fsS", "http://localhost:8081/actuator/health"]
       interval: 15s
       timeout: 5s
       retries: 5
@@ -88,9 +91,11 @@ services:
     image: ebanking-ebank-service:1.0
     container_name: ebanking-ebank
     ports:
-      - "8082:8082"
+      - "127.0.0.1:8082:8082"
     environment:
       CONFIG_SERVER_URL: http://config-service:8888
+      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/ebanking-realm
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/ebanking-realm/protocol/openid-connect/certs
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-service:8761/eureka/
       EUREKA_SERVER_URL: http://discovery-service:8761/eureka/
     depends_on:
@@ -122,6 +127,8 @@ services:
       - "8080:8080"
     environment:
       CONFIG_SERVER_URL: http://config-service:8888
+      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/ebanking-realm
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/ebanking-realm/protocol/openid-connect/certs
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-service:8761/eureka/
       EUREKA_SERVER_URL: http://discovery-service:8761/eureka/
     depends_on:
@@ -151,10 +158,10 @@ services:
       dockerfile: Dockerfile
     image: ebanking-mcp-server-service:1.0
     container_name: ebanking-mcp
-    ports:
-      - "8085:8085"
     environment:
       CONFIG_SERVER_URL: http://config-service:8888
+      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/ebanking-realm
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/ebanking-realm/protocol/openid-connect/certs
       EUREKA_SERVER_URL: http://discovery-service:8761/eureka/
       GATEWAY_URL: http://gateway-service:8080
     depends_on:
@@ -178,11 +185,11 @@ services:
       dockerfile: Dockerfile
     image: ebanking-ai-chatbot-service:1.0
     container_name: ebanking-ai-chatbot
-    ports:
-      - "8084:8084"
 
     environment:
       CONFIG_SERVER_URL: http://config-service:8888
+      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/ebanking-realm
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/ebanking-realm/protocol/openid-connect/certs
       EUREKA_SERVER_URL: http://discovery-service:8761/eureka/
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-service:8761/eureka/
       MCP_SERVER_URL: http://mcp-server-service:8085
