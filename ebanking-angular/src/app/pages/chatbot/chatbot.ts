@@ -2,16 +2,20 @@
 import {
   Component,
   ChangeDetectorRef,
+  DestroyRef,
   ElementRef,
   ViewChild,
   inject
 } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
 import { ChatbotService } from '../../services/chatbot';
+import { AuthService } from '../../auth/auth.service';
+import { apiErrorMessage } from '../../services/api-error';
 
 interface ChatMessage {
   role: 'user' | 'assistant';
@@ -31,6 +35,8 @@ export class Chatbot {
   private chatbotService = inject(ChatbotService);
   private cdr = inject(ChangeDetectorRef);
   private sanitizer = inject(DomSanitizer);
+  private readonly destroyRef = inject(DestroyRef);
+  readonly auth = inject(AuthService);
 
   @ViewChild('messagesContainer')
   messagesContainer?: ElementRef<HTMLDivElement>;
@@ -49,12 +55,18 @@ export class Chatbot {
     }
   ];
 
-  suggestions: string[] = [
-    'Affiche tous les clients bancaires',
-    'Combien de comptes bancaires existent ?',
-    'Affiche les comptes du client 1',
-    'Donne les informations du client 2'
-  ];
+  get suggestions(): string[] {
+    return this.auth.getRoles().includes('ADVISOR') ? [
+      'Affiche tous les clients bancaires',
+      'Combien de comptes bancaires existent ?',
+      'Affiche les comptes du client 1',
+      'Donne les informations du client 2'
+    ] : [
+      'Affiche mon profil bancaire',
+      'Affiche mes comptes bancaires',
+      'Quel est le solde de mes comptes ?'
+    ];
+  }
 
   formatMessage(content: string): SafeHtml {
     const html = marked.parse(content, {
@@ -71,7 +83,7 @@ export class Chatbot {
   sendMessage(): void {
     const question = this.userMessage.trim();
 
-    if (!question || this.loading) {
+    if (!question || this.loading || !this.auth.isAuthenticated()) {
       return;
     }
 
@@ -88,7 +100,7 @@ export class Chatbot {
     this.cdr.detectChanges();
     this.scrollToBottom();
 
-    this.chatbotService.sendMessage(question).subscribe({
+    this.chatbotService.sendMessage(question).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (response: string) => {
 
         this.messages.push({
@@ -103,10 +115,7 @@ export class Chatbot {
       },
 
       error: (err: unknown) => {
-        console.error('Erreur chatbot :', err);
-
-        this.error =
-          "Impossible de contacter l'assistant IA.";
+        this.error = apiErrorMessage(err, "Impossible de contacter l'assistant IA.");
 
         this.messages.push({
           role: 'assistant',

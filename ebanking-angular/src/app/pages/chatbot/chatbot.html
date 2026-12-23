@@ -1,4 +1,5 @@
 
+@if (auth.isAuthenticated()) {
 <div class="chatbot-page">
 
   <div class="page-header">
@@ -120,3 +121,6 @@
 
   </div>
 </div>
+} @else {
+  <div class="error-message" role="alert">Session indisponible. Veuillez vous reconnecter.</div>
+}

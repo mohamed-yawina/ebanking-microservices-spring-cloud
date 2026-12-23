@@ -3,22 +3,26 @@
 
   <h2>EBanking AI</h2>
 
-  <nav>
+  @if (auth.isAuthenticated() && (advisor || client)) {
+  <nav aria-label="Navigation bancaire">
     <a routerLink="/dashboard" routerLinkActive="active">
       Dashboard
     </a>
 
-    <a routerLink="/customers" routerLinkActive="active">
-      Customers
-    </a>
+    @if (advisor) {
+      <a routerLink="/customers" routerLinkActive="active">Customers</a>
+    } @else if (client) {
+      <a routerLink="/profile" routerLinkActive="active">Mon profil</a>
+    }
 
     <a routerLink="/accounts" routerLinkActive="active">
-      Accounts
+      {{ advisor ? 'Accounts' : 'Mes comptes' }}
     </a>
 
     <a routerLink="/chatbot" routerLinkActive="active">
       AI Chatbot
     </a>
   </nav>
+  }
 
 </aside>

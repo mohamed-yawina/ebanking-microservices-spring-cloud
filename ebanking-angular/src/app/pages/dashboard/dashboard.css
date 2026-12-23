@@ -90,6 +90,14 @@
   font-size: 28px;
 }
 
+.profile-name {
+  font-size: 20px;
+  overflow-wrap: anywhere;
+  margin-bottom: 12px;
+}
+
+.stat-card a { color: #2563eb; }
+
 @media (max-width: 600px) {
   .dashboard-header {
     flex-direction: column;

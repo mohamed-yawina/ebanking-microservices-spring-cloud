@@ -3,13 +3,17 @@ import {
   Component,
   OnInit,
   ChangeDetectorRef,
+  DestroyRef,
   inject
 } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { CustomerService } from '../../services/customer';
 import { Customer } from '../../models/customer';
+import { AuthService } from '../../auth/auth.service';
+import { apiErrorMessage } from '../../services/api-error';
 
 @Component({
   selector: 'app-customers',
@@ -22,6 +26,9 @@ export class Customers implements OnInit {
 
   private customerService = inject(CustomerService);
   private cdr = inject(ChangeDetectorRef);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly auth = inject(AuthService);
+  get canManage(): boolean { return this.auth.getRoles().includes('ADVISOR'); }
 
   // Liste des clients
   customers: Customer[] = [];
@@ -63,25 +70,22 @@ export class Customers implements OnInit {
 
   // Charger tous les clients
   loadCustomers(): void {
-    console.log('Chargement des clients...');
+    if (!this.canManage || this.loading) return;
+    this.customers = [];
 
     this.loading = true;
     this.error = '';
     this.cdr.markForCheck();
 
-    this.customerService.getCustomers().subscribe({
+    this.customerService.getCustomers().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (data) => {
-        console.log('Clients reçus :', data);
-
         this.customers = data;
         this.loading = false;
 
         this.cdr.detectChanges();
       },
       error: (err) => {
-        console.error('Erreur API :', err);
-
-        this.error = 'Impossible de charger les clients.';
+        this.error = apiErrorMessage(err, 'Impossible de charger les clients.');
         this.loading = false;
 
         this.cdr.detectChanges();
@@ -91,6 +95,7 @@ export class Customers implements OnInit {
 
   // Ouvrir formulaire d'ajout
   openAddForm(): void {
+    if (!this.canManage || this.loading || this.saving) return;
     this.editing = false;
     this.showForm = true;
 
@@ -106,6 +111,7 @@ export class Customers implements OnInit {
 
   // Ouvrir formulaire de modification
   openEditForm(customer: Customer): void {
+    if (!this.canManage || this.loading || this.saving) return;
     this.editing = true;
     this.showForm = true;
 
@@ -122,6 +128,7 @@ export class Customers implements OnInit {
 
   // Ajouter ou modifier un client
   saveCustomer(): void {
+    if (!this.canManage || this.loading || this.saving) return;
 
     if (
       !this.formCustomer.name.trim() ||
@@ -144,7 +151,7 @@ export class Customers implements OnInit {
           email: this.formCustomer.email
         });
 
-    request.subscribe({
+    request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.saving = false;
         this.showForm = false;
@@ -159,10 +166,7 @@ export class Customers implements OnInit {
         this.loadCustomers();
       },
       error: (err) => {
-        console.error('Erreur enregistrement :', err);
-
-        this.error =
-          "Erreur lors de l'enregistrement du client.";
+        this.error = apiErrorMessage(err, "Erreur lors de l'enregistrement du client.");
 
         this.saving = false;
 
@@ -173,6 +177,7 @@ export class Customers implements OnInit {
 
   // Supprimer un client
   deleteCustomer(customer: Customer): void {
+    if (!this.canManage || this.loading || this.saving) return;
 
     const confirmed = confirm(
       `Voulez-vous vraiment supprimer ${customer.name} ?`
@@ -184,9 +189,11 @@ export class Customers implements OnInit {
 
     this.error = '';
     this.success = '';
+    this.saving = true;
 
-    this.customerService.deleteCustomer(customer.id).subscribe({
+    this.customerService.deleteCustomer(customer.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
+        this.saving = false;
         this.success = 'Client supprimé avec succès.';
 
         this.cdr.detectChanges();
@@ -195,9 +202,8 @@ export class Customers implements OnInit {
         this.loadCustomers();
       },
       error: (err) => {
-        console.error('Erreur suppression :', err);
-
-        this.error = 'Impossible de supprimer ce client.';
+        this.saving = false;
+        this.error = apiErrorMessage(err, 'Impossible de supprimer ce client.');
 
         this.cdr.detectChanges();
       }

@@ -1,4 +1,5 @@
 
+@if (canManage) {
 <section class="customers-page">
 
   <div class="page-header">
@@ -7,7 +8,7 @@
       <p>Gestion des clients bancaires</p>
     </div>
 
-    <button class="primary-btn" (click)="openAddForm()">
+    <button class="primary-btn" (click)="openAddForm()" [disabled]="loading || saving">
       + Ajouter un client
     </button>
   </div>
@@ -83,7 +84,7 @@
 
     @if (loading) {
       <p class="message">Chargement des clients...</p>
-    } @else {
+    } @else if (!error || customers.length > 0) {
       <div class="table-responsive">
         <table>
           <thead>
@@ -104,11 +105,13 @@
                 <td>
                   <div class="actions">
                     <button class="edit-btn"
+                            [disabled]="saving"
                             (click)="openEditForm(customer)">
                       Modifier
                     </button>
 
                     <button class="delete-btn"
+                            [disabled]="saving"
                             (click)="deleteCustomer(customer)">
                       Supprimer
                     </button>
@@ -130,3 +133,6 @@
   </div>
 
 </section>
+} @else {
+  <div class="alert error" role="alert">Accès refusé ou session indisponible.</div>
+}

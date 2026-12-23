@@ -1,15 +1,18 @@
 
+@if (auth.isAuthenticated()) {
 <section class="accounts-page">
 
   <div class="page-header">
     <div>
-      <h1>Accounts Management</h1>
-      <p>Gestion des comptes bancaires</p>
+      <h1>{{ canManage ? 'Accounts Management' : 'Mes comptes' }}</h1>
+      <p>{{ canManage ? 'Gestion des comptes bancaires' : 'Consultation de vos comptes bancaires personnels' }}</p>
     </div>
 
-    <button class="primary-btn" (click)="openAddForm()">
+    @if (canManage) {
+    <button class="primary-btn" (click)="openAddForm()" [disabled]="loading || saving || detailsLoading || customers.length === 0">
       + Ajouter un compte
     </button>
+    }
   </div>
 
   @if (success) {
@@ -20,6 +23,7 @@
     <div class="alert error">{{ error }}</div>
   }
 
+  @if (dataMatchesSession && !loading && (!error || accounts.length > 0)) {
   <div class="stats">
     <div class="stat-card">
       <span>Total Accounts</span>
@@ -42,8 +46,9 @@
       <small>Devise non définie</small>
     </div>
   </div>
+  }
 
-  @if (showForm) {
+  @if (dataMatchesSession && canManage && showForm) {
     <div class="form-card">
       <h3>
         {{ editing ? 'Modifier le compte' : 'Ajouter un compte' }}
@@ -121,7 +126,7 @@
     </div>
   }
 
-  @if (selectedAccount; as account) {
+  @if (visibleSelectedAccount; as account) {
     <div class="details-card">
       <div class="details-header">
         <h3>Détails du compte</h3>
@@ -175,7 +180,7 @@
           <option value="SAVING_ACCOUNT">Épargne</option>
         </select>
 
-        <button class="secondary-btn" (click)="loadAccounts()">
+        <button class="secondary-btn" (click)="loadAccounts()" [disabled]="loading || saving || detailsLoading">
           Actualiser
         </button>
       </div>
@@ -183,7 +188,7 @@
 
     @if (loading) {
       <p class="message">Chargement des comptes...</p>
-    } @else {
+    } @else if (dataMatchesSession && (!error || accounts.length > 0)) {
       <div class="table-responsive">
         <table>
           <thead>
@@ -231,13 +236,16 @@
                     <button
                       class="details-btn"
                       (click)="viewDetails(account)"
+                      [disabled]="detailsLoading || saving"
                     >
                       Détails
                     </button>
 
+                    @if (canManage) {
                     <button
                       class="edit-btn"
                       (click)="openEditForm(account)"
+                      [disabled]="detailsLoading || saving"
                     >
                       Modifier
                     </button>
@@ -245,9 +253,11 @@
                     <button
                       class="delete-btn"
                       (click)="deleteAccount(account)"
+                      [disabled]="detailsLoading || saving"
                     >
                       Supprimer
                     </button>
+                    }
                   </div>
                 </td>
               </tr>
@@ -265,3 +275,6 @@
   </div>
 
 </section>
+} @else {
+  <div class="alert error" role="alert">Session indisponible. Veuillez vous reconnecter.</div>
+}

@@ -16,6 +16,10 @@ export class CustomerService {
     return this.http.get<Customer[]>(this.apiUrl);
   }
 
+  getCurrentCustomer(): Observable<Customer> {
+    return this.http.get<Customer>(`${this.apiUrl}/me`);
+  }
+
   getCustomerById(id: number): Observable<Customer> {
     return this.http.get<Customer>(`${this.apiUrl}/${id}`);
   }

@@ -1,7 +1,10 @@
 node_modules
 .git
 .angular
+dist
+tests
 .vscode
 *.log
+*.tmp
 .env
 .env.*

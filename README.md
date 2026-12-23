@@ -189,7 +189,7 @@ docker compose -f ebanking-docker/compose.yaml down
 
 - Phase 3 configures the `ebanking-realm` realm and public `ebanking-angular` client with mandatory Authorization Code + PKCE S256, RS256 access tokens (300 seconds), audience `ebanking-api`, and realm roles CLIENT/ADVISOR.
 - Keycloak imports `ebanking-docker/keycloak/ebanking-realm-realm.json` at startup when the realm is absent. PostgreSQL persists identities in the `keycloak-db-data` volume. See [Keycloak setup](docs/KEYCLOAK_SETUP.md) for architecture, startup, account creation, persistence and test commands.
-- Keycloak runs in `start-dev` mode for local development. Spring Security integration and business authorization are planned for phase 4.
+- Keycloak runs in `start-dev` mode for local development. Spring Security JWT validation, role-based access, ownership and secure interservice propagation were implemented in phase 4. Phase 5 integrates Angular with Keycloak PKCE, memory-only JWTs, session renewal, API interceptor and route guards. CLIENT sees personal profile/accounts; ADVISOR manages customers/accounts. Both roles can use the secured chatbot.
 - Configuration files are maintained in `ebanking-config-repo/` and served by Spring Cloud Config.
 - The AI service uses environment variables from `ebanking-docker/.env`, based on `.env.example`.
 - The repository's `.gitignore` excludes common `.env` files, build artifacts, IDE settings, and local secrets.
@@ -200,7 +200,7 @@ docker compose -f ebanking-docker/compose.yaml down
 
 **E-Banking V2, phase 3:** Manual logins for the three test accounts succeeded. The historical automated run recorded 9 PASS, 1 FAIL and 9 SKIPPED. The original test tools had 20 reported npm vulnerabilities, removed with the native Node runner migration in phase 4.9.9. Realm import into a fresh database has not yet been tested. See [Keycloak test report](docs/KEYCLOAK_TEST_REPORT.md) and [security regression report](docs/SECURITY_REGRESSION_REPORT.md).
 
-The repository structure, Compose definitions, Maven dependencies, Angular package manifest, and selected configuration files were inspected to prepare this documentation. **A successful end-to-end build or runtime test has not been established by this README audit.**
+The repository structure, Compose definitions, Maven dependencies, Angular package manifest, and selected configuration files were inspected to prepare this documentation. Phase 5 is validated on Docker: 90 Angular tests and 102 deployed E2E checks passed, npm audit reports zero vulnerabilities, and all 10 containers are healthy. Lazy loading reduced the initial bundle from 525.80 kB to 338.55 kB under the existing 500 kB budget. See [Phase 5 validation](docs/PHASE5_VALIDATION_REPORT.md) and [Phase 4 validation](docs/PHASE4_VALIDATION_REPORT.md).
 
 Items to verify when running locally:
 
@@ -237,7 +237,7 @@ npm run build
 npm test
 ```
 
-These are **commands to run**, not claims that the tests have passed.
+To validate the deployed frontend from the repository root, install the test runner dependencies with `npm ci --prefix tests`, then run `node ebanking-angular/tests/oidc-e2e.cjs --deployed` and sign in manually as advisor1, client1 and client2. To rebuild only Angular, use `docker compose --env-file ebanking-docker/.env -f ebanking-docker/compose.yaml build angular` followed by `docker compose --env-file ebanking-docker/.env -f ebanking-docker/compose.yaml up -d --no-deps angular`.
 
 ## Author
 

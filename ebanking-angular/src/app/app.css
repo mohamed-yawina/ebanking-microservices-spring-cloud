@@ -13,3 +13,8 @@
 .content {
   padding: 30px;
 }
+
+@media (max-width: 760px) {
+  .app-container { flex-direction: column; }
+  .content { padding: 15px; }
+}

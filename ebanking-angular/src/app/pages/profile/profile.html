@@ -1,0 +1,32 @@
+<section class="dashboard">
+  <div class="dashboard-header">
+    <div>
+      <h1>Mon profil</h1>
+      <p>Informations personnelles de votre espace bancaire</p>
+    </div>
+    <button class="refresh-btn" (click)="loadProfile()" [disabled]="loading || !auth.isAuthenticated()">Actualiser</button>
+  </div>
+
+  @if (loading) {
+    <div class="loading">Chargement de votre profil...</div>
+  } @else if (error) {
+    <div class="error" role="alert">{{ error }}</div>
+  } @else if (!auth.isAuthenticated() || !auth.getRoles().includes('CLIENT')) {
+    <div class="error">Session indisponible. Veuillez vous reconnecter.</div>
+  } @else if (visibleProfile; as client) {
+    <div class="stats-grid">
+      <div class="stat-card">
+        <h3>Nom complet</h3>
+        <div class="stat-value profile-name">{{ client.name }}</div>
+      </div>
+      <div class="stat-card">
+        <h3>Email</h3>
+        <div class="stat-value profile-name">{{ client.email || 'Non disponible' }}</div>
+      </div>
+      <div class="stat-card">
+        <h3>Identifiant client</h3>
+        <div class="stat-value">#{{ client.id }}</div>
+      </div>
+    </div>
+  }
+</section>

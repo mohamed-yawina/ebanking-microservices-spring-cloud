@@ -4,7 +4,7 @@
   <div class="dashboard-header">
     <div>
       <h1>Dashboard</h1>
-      <p>Vue générale de votre système bancaire</p>
+      <p>{{ advisor ? 'Vue générale de votre système bancaire' : 'Vue générale de votre espace bancaire personnel' }}</p>
     </div>
 
     <button
@@ -28,10 +28,11 @@
     </div>
   }
 
-  @if (!loading && !error) {
+  @if (dataMatchesSession && !loading && !error) {
 
     <div class="stats-grid">
 
+      @if (advisor) {
       <div class="stat-card">
         <div class="stat-icon">👥</div>
         <h3>Total Clients</h3>
@@ -39,6 +40,14 @@
           {{ totalCustomers }}
         </div>
       </div>
+      } @else if (profile; as client) {
+        <div class="stat-card">
+          <div class="stat-icon">👤</div>
+          <h3>Mon profil</h3>
+          <div class="stat-value profile-name">{{ client.name }}</div>
+          <a routerLink="/profile">Voir mon profil</a>
+        </div>
+      }
 
       <div class="stat-card">
         <div class="stat-icon">🏦</div>
@@ -74,6 +83,14 @@
 
     </div>
 
+    @if (!advisor && totalAccounts === 0) {
+      <p class="loading">Aucun compte bancaire associé.</p>
+    } @else if (advisor && totalAccounts === 0 && totalCustomers === 0) {
+      <p class="loading">Aucune donnée bancaire disponible.</p>
+    }
+  }
+  @if (!auth.isAuthenticated() && !loading && !error) {
+    <div class="error">Session indisponible. Veuillez vous reconnecter.</div>
   }
 
 </div>

@@ -32,3 +32,10 @@
   background: #2563eb;
   color: white;
 }
+
+@media (max-width: 760px) {
+  .sidebar { width: 100%; min-height: auto; padding: 12px; }
+  .sidebar h2 { margin: 0 0 12px; }
+  .sidebar nav { flex-direction: row; flex-wrap: wrap; gap: 6px; }
+  .sidebar a { padding: 8px 12px; }
+}

@@ -1,5 +1,21 @@
 
 <header class="navbar">
-  <h3>EBanking Microservices Dashboard</h3>
-  <span>EMSI — Projet Microservices</span>
+  <h3>{{ auth.isAuthenticated() && !auth.getRoles().includes('ADVISOR') ? 'EBanking Microservices — Espace client' : 'EBanking Microservices Dashboard' }}</h3>
+  <div class="navbar-session">
+    <span class="project-label">EMSI — Projet Microservices</span>
+    @if (auth.isAuthenticated()) {
+      <div class="session-identity">
+        <span class="session-name">{{ auth.getDisplayName() }}</span>
+        <span>{{ auth.getRoles().join(' / ') }}</span>
+      </div>
+      <button type="button" (click)="auth.logout()">Déconnexion</button>
+    } @else if (auth.status() === 'initializing' || auth.status() === 'uninitialized' || auth.status() === 'authenticating' || auth.status() === 'refreshing' || auth.status() === 'signing-out') {
+      <span role="status">Session en cours…</span>
+    } @else {
+      @if (auth.status() === 'error') {
+        <span role="status">Session indisponible</span>
+      }
+      <button type="button" (click)="auth.login()">Connexion</button>
+    }
+  </div>
 </header>

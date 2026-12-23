@@ -108,3 +108,8 @@ Saisir les mots de passe directement dans les fenêtres Chrome successives. Le s
 ## Hygiène Git
 
 Les exclusions couvrent `.env`, `node_modules`, `*.log`, `*.tmp` et les sauvegardes YAML. Le modèle `.env.example` reste versionnable. Le contrôle ciblé des fichiers Keycloak et Postman n’a détecté aucun JWT ni clé privée selon les motifs recherchés. Garder les identifiants réels, tokens et exports sensibles hors de Git.
+
+
+## Phase 5 ? final validation
+
+The historical findings above describe their respective milestones. Angular now uses PKCE S256, memory-only tokens, shared refresh, JWT interception, role guards, personal CLIENT views and ADVISOR management. The deployed application passed 90 Angular tests and 102 real E2E checks; the initial bundle is 338.55 kB. See [Phase 5 validation report](PHASE5_VALIDATION_REPORT.md) for reproduction, results and remaining limitations.

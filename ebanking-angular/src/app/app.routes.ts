@@ -1,18 +1,18 @@
 
 import { Routes } from '@angular/router';
 
-import { Dashboard } from './pages/dashboard/dashboard';
-import { Customers } from './pages/customers/customers';
-import { Accounts } from './pages/accounts/accounts';
-import { Chatbot } from './pages/chatbot/chatbot';
+import { AccessPage } from './pages/access/access';
+import { landingGuard, rolesGuard } from './auth/roles.guard';
 
 export const routes: Routes = [
-  { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+  { path: '', component: AccessPage, canActivate: [landingGuard], pathMatch: 'full' },
 
-  { path: 'dashboard', component: Dashboard },
-  { path: 'customers', component: Customers },
-  { path: 'accounts', component: Accounts },
-  { path: 'chatbot', component: Chatbot },
+  { path: 'dashboard', loadComponent: () => import('./pages/dashboard/dashboard').then(m => m.Dashboard), canActivate: [rolesGuard], data: { roles: ['CLIENT', 'ADVISOR'] } },
+  { path: 'profile', loadComponent: () => import('./pages/profile/profile').then(m => m.Profile), canActivate: [rolesGuard], data: { roles: ['CLIENT'] } },
+  { path: 'customers', loadComponent: () => import('./pages/customers/customers').then(m => m.Customers), canActivate: [rolesGuard], data: { roles: ['ADVISOR'] } },
+  { path: 'accounts', loadComponent: () => import('./pages/accounts/accounts').then(m => m.Accounts), canActivate: [rolesGuard], data: { roles: ['CLIENT', 'ADVISOR'] } },
+  { path: 'chatbot', loadComponent: () => import('./pages/chatbot/chatbot').then(m => m.Chatbot), canActivate: [rolesGuard], data: { roles: ['CLIENT', 'ADVISOR'] } },
+  { path: '403', component: AccessPage, data: { forbidden: true } },
 
-  { path: '**', redirectTo: 'dashboard' }
+  { path: '**', redirectTo: '403' }
 ];
