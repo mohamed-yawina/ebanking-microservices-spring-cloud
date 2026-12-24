@@ -288,6 +288,62 @@ class McpSecurityTest {
         }
     }
 
+    @Test
+    void telegramStatusCommandsAreForwardedToCredit() throws Exception {
+        String jwt = sign(claims("TELEGRAM_CREDIT_DELEGATE")
+                .audience("ebanking-credit-delegation")
+                .subject("telegram-test")
+                .jwtID("status-test")
+                .claim("azp", "ebanking-telegram-service"));
+
+        String reference = "CR-12345678-1234-1234-1234-123456789abc";
+
+        for (String command : List.of("/statut", "/statut " + reference)) {
+            CALLS.clear();
+
+            String proof = statusProof(command);
+
+            try (var client = open(jwt, proof)) {
+
+                assertThat(client.callTool(new CallToolRequest(
+                        "getMyAccounts", Map.of())).isError()).isTrue();
+
+                assertThat(client.callTool(new CallToolRequest(
+                        "createTelegramCredit",
+                        Map.of("customerId", 2))).isError()).isTrue();
+
+                assertThat(CALLS).isEmpty();
+
+                String response = result(
+                        client, "createTelegramCredit", Map.of());
+
+                assertThat(response)
+                        .contains(reference, "ACCEPTEE")
+                        .doesNotContain(jwt, proof);
+
+                if (command.equals("/statut")) {
+                    assertThat(response).contains("Vos demandes");
+                }
+
+                assertThat(CALLS).singleElement().satisfies(call -> {
+                    assertThat(call.path())
+                            .isEqualTo("/internal/telegram/credit");
+                    assertThat(call.token()).isEqualTo(jwt);
+                });
+            }
+        }
+    }
+
+    private static String statusProof(String command) {
+        String payload = java.util.Base64.getUrlEncoder()
+                .withoutPadding()
+                .encodeToString(
+                        ("100:42:21:" + command)
+                                .getBytes(StandardCharsets.UTF_8));
+
+        return payload + "." + "b".repeat(64);
+    }
+
     private McpSyncClient open(String jwt) {
         return open(jwt, null);
     }
@@ -381,6 +437,29 @@ class McpSecurityTest {
             respond(exchange, 200, "CR-test");
             return;
         }
+        if (path.equals("/internal/telegram/credit")
+                && exchange.getRequestMethod().equals("POST")) {
+
+            String proof = exchange.getRequestHeaders()
+                    .getFirst("X-Telegram-Proof");
+
+            String reference =
+                    "CR-12345678-1234-1234-1234-123456789abc";
+
+            if (statusProof("/statut").equals(proof)) {
+                respond(exchange, 200,
+                        "Vos demandes\n" + reference
+                                + "\nStatut : ACCEPTEE");
+                return;
+            }
+
+            if (statusProof("/statut " + reference).equals(proof)) {
+                respond(exchange, 200,
+                        reference + "\nStatut : ACCEPTEE");
+                return;
+            }
+        }
+
         if (identity == null) { respond(exchange, 401, "{}"); return; }
         boolean advisor = "ADVISOR".equals(identity.role());
         if (path.equals("/customers/me")) {

@@ -31,10 +31,14 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.*;
 
 @EnabledIfEnvironmentVariable(named = "CREDIT_TEST_DB_URL", matches = ".+")
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE, properties = {
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK, properties = {
         "spring.config.location=optional:classpath:/credit-service-test.properties",
         "spring.cloud.config.enabled=false", "spring.cloud.config.import-check.enabled=false",
         "spring.cloud.discovery.enabled=false", "eureka.client.enabled=false",
+        "spring.security.oauth2.resourceserver.jwt.issuer-uri=http://localhost:65534/realms/test",
+        "spring.security.oauth2.resourceserver.jwt.jwk-set-uri=http://localhost:65534/realms/test/protocol/openid-connect/certs",
+        "spring.security.oauth2.resourceserver.jwt.audiences=ebanking-api",
+        "spring.jpa.open-in-view=false",
         "spring.jpa.hibernate.ddl-auto=validate", "spring.flyway.enabled=true",
         "spring.flyway.schemas=credit_service_test", "spring.flyway.default-schema=credit_service_test",
         "spring.jpa.properties.hibernate.default_schema=credit_service_test"

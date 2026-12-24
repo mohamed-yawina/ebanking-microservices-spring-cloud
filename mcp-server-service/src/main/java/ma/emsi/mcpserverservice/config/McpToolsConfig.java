@@ -46,7 +46,7 @@ public class McpToolsConfig {
         Map<String, Object> customerId = Map.of("customerId", Map.of("type", "integer", "minimum", 1));
         Map<String, Object> accountId = Map.of("accountId", Map.of("type", "string", "pattern", "^[A-Za-z0-9_-]{1,128}$"));
         return List.of(
-                tool("createTelegramCredit", "Dépôt de crédit par conversation Telegram signée", Map.of(),
+                tool("createTelegramCredit", "Dépôt et consultation des demandes de crédit du client associé par conversation Telegram signée", Map.of(),
                         (context, args) -> telegramCredit(context, credit)),
                 tool("getAllCustomers", "Liste des clients bancaires (conseiller)", Map.of(),
                         (context, args) -> tools.getAllCustomers(context)),

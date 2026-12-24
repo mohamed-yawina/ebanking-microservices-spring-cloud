@@ -63,6 +63,7 @@ public class CreditRequestService {
                 .map(mapper::toResponse).orElseThrow(CreditNotFoundException::new);
     }
 
+    @Transactional(readOnly = true, noRollbackFor = CreditNotFoundException.class)
     public CreditRequestResponseDTO getOwnByReference(CreditCustomerContext customer, String reference) {
         requireContext(customer);
         return repository.findByReferenceAndCustomerId(reference, customer.customerId())

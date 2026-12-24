@@ -90,6 +90,50 @@ public class TelegramCredit {
                 rs.getBigDecimal(4), rs.getObject(5, Integer.class), rs.getBytes(6)), event.message, sender, event.message);
         if (rows.isEmpty()) throw denied();
         var link = rows.get(0);
+        // Read-only credit status for the verified Telegram customer.
+        if ("/statut".equals(text) || text.startsWith("/statut ")) {
+            var customer = new CreditCustomerContext(
+                    link.customer, SubmissionChannel.TELEGRAM);
+
+            if ("/statut".equals(text)) {
+                var page = credits.listOwn(customer,
+                        org.springframework.data.domain.PageRequest.of(0, 10));
+
+                if (page.isEmpty()) {
+                    return "Vous n'avez aucune demande de crédit.";
+                }
+
+                var response = new StringBuilder("Vos demandes de crédit\n\n");
+
+                for (var request : page.getContent()) {
+                    response.append(formatStatus(request)).append("\n\n");
+                }
+
+                response.append("Total : ").append(page.getTotalElements());
+
+                if (page.hasNext()) {
+                    response.append("\nSeules les 10 demandes les plus récentes sont affichées.");
+                }
+
+                response.append("\n/statut REFERENCE pour consulter une demande précise.");
+
+                return response.toString();
+            }
+
+            String reference = text.substring(8).trim();
+
+            if (!reference.matches("CR-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")) {
+                return "Format attendu : /statut CR-...";
+            }
+
+            try {
+                return formatStatus(
+                        credits.getOwnByReference(customer, reference));
+            } catch (ma.emsi.creditservice.exceptions.CreditNotFoundException error) {
+                return "Demande introuvable ou non accessible.";
+            }
+        }
+
         if ("/annuler".equals(text)) {
             clear(sender);
             return "Demande annulée.";
@@ -133,6 +177,27 @@ public class TelegramCredit {
             }
             default -> throw denied();
         };
+    }
+
+    private static String formatStatus(
+            ma.emsi.creditservice.dto.CreditRequestResponseDTO request) {
+
+        String status = switch (request.status()) {
+            case PENDING -> "EN ATTENTE";
+            case ACCEPTED -> "ACCEPTÉE";
+            case REFUSED -> "REFUSÉE";
+        };
+
+        String channel = switch (request.channel()) {
+            case ANGULAR -> "Angular";
+            case TELEGRAM -> "Telegram";
+        };
+
+        return "Référence : " + request.reference()
+                + "\nMontant : " + request.amount().toPlainString() + " MAD"
+                + "\nDurée : " + request.durationMonths() + " mois"
+                + "\nStatut : " + status
+                + "\nCanal : " + channel;
     }
 
     private void clear(long sender) {

@@ -90,7 +90,7 @@ public class TelegramPollingService {
                 && message.path("from").path("is_bot").isBoolean() && !message.path("from").path("is_bot").asBoolean()
                 && !message.has("forward_origin") && !message.has("via_bot") && !message.has("sender_chat")
                 && message.path("message_id").isIntegralNumber() && message.path("date").isIntegralNumber()
-                && text.length() <= 96 && text.matches("/(lier |credit$|annuler$|confirmer ).*|[0-9]+([.,][0-9]+)?")) {
+                && text.length() <= 96 && text.matches("/(lier |credit$|annuler$|confirmer |statut$|statut ).*|[0-9]+([.,][0-9]+)?")) {
             String answer = delegate.send(userId, message.path("message_id").asLong(), message.path("date").asLong(), text);
             telegramBotService.sendMessage(chatId, answer);
         } else if (!text.isBlank()) {

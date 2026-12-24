@@ -191,6 +191,65 @@ class CreditRealJwtTest {
         event(serviceToken, 42, 16, "/credit", 403);
     }
 
+    @Test
+    void telegramStatusIsReadOnlyAndRestrictedToLinkedCustomer() throws Exception {
+        String token = sign(delegate());
+        String owner = sign(claims("client-one", List.of("CLIENT")));
+        String advisor = sign(claims("advisor", List.of("ADVISOR")));
+
+        var telegram = service.create(
+                new CreditCustomerContext(1L, SubmissionChannel.TELEGRAM),
+                INPUT);
+
+        mvc.perform(patch("/credits/{reference}/accept", telegram.reference())
+                .header("Authorization", bearer(advisor)))
+                .andExpect(status().isOk());
+
+        long before = repository.count();
+
+        event(token, 42, 1, "/statut", 403);
+        event(token, 42, 2, "/lier " + issue(owner), 200);
+
+        String list = event(token, 42, 3, "/statut", 200);
+
+        assertTrue(list.contains(first.reference()));
+        assertTrue(list.contains(telegram.reference()));
+        assertTrue(list.contains("Angular"));
+        assertTrue(list.contains("Telegram"));
+        assertTrue(list.contains("EN ATTENTE"));
+        assertTrue(list.contains("ACCEPTÉE"));
+        assertFalse(list.contains(second.reference()));
+
+        String own = event(token, 42, 4,
+                "/statut " + telegram.reference(), 200);
+
+        assertTrue(own.contains(telegram.reference()));
+        assertTrue(own.contains("ACCEPTÉE"));
+
+        String foreign = event(token, 42, 5,
+                "/statut " + second.reference(), 200);
+
+        String missing = event(token, 42, 6,
+                "/statut CR-" + java.util.UUID.randomUUID(), 200);
+
+        assertEquals("Demande introuvable ou non accessible.", foreign);
+        assertEquals(foreign, missing);
+
+        assertTrue(event(token, 42, 7,
+                "/statut invalide", 200).contains("Format attendu"));
+
+        event(token, 42, 7, "/statut", 403);
+        event(token, 43, 8, "/statut", 403);
+
+        mvc.perform(delete(LINK)
+                .header("Authorization", bearer(owner)))
+                .andExpect(status().isNoContent());
+
+        event(token, 42, 9, "/statut", 403);
+
+        assertEquals(before, repository.count());
+    }
+
     @BeforeEach
     void setup() {
         db.update("DELETE FROM telegram_links");
