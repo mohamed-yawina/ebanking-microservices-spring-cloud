@@ -19,6 +19,12 @@
       {{ advisor ? 'Accounts' : 'Mes comptes' }}
     </a>
 
+    @if (advisor) {
+      <a routerLink="/analytics" routerLinkActive="active">
+        Analytics bancaire
+      </a>
+    }
+
     <a routerLink="/chatbot" routerLinkActive="active">
       AI Chatbot
     </a>
@@ -26,7 +32,12 @@
     <a routerLink="/credits" routerLinkActive="active">
       {{ advisor ? 'Credit requests' : 'Mes demandes de crédit' }}
     </a>
-  </nav>
+      @if (advisor) {
+      <a routerLink="/credit-statistics" routerLinkActive="active">
+        Dashboard Crédit
+      </a>
+    }
+</nav>
   }
 
 </aside>

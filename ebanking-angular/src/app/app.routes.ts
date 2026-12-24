@@ -13,6 +13,9 @@ export const routes: Routes = [
   { path: 'accounts', loadComponent: () => import('./pages/accounts/accounts').then(m => m.Accounts), canActivate: [rolesGuard], data: { roles: ['CLIENT', 'ADVISOR'] } },
   { path: 'chatbot', loadComponent: () => import('./pages/chatbot/chatbot').then(m => m.Chatbot), canActivate: [rolesGuard], data: { roles: ['CLIENT', 'ADVISOR'] } },
   { path: 'credits', loadComponent: () => import('./pages/credits/credits').then(m => m.Credits), canActivate: [rolesGuard], data: { roles: ['CLIENT', 'ADVISOR'] } },
+  { path: 'analytics', loadComponent: () => import('./pages/analytics/analytics').then(m => m.Analytics), canActivate: [rolesGuard], data: { roles: ['ADVISOR'] } },
+
+  { path: 'credit-statistics', loadComponent: () => import('./pages/credit-statistics/credit-statistics').then(m => m.CreditStatisticsPage), canActivate: [rolesGuard], data: { roles: ['ADVISOR'] } },
   { path: '403', component: AccessPage, data: { forbidden: true } },
 
   { path: '**', redirectTo: '403' }

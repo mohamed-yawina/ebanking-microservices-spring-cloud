@@ -41,7 +41,7 @@ describe('JWT interceptor', () => {
 
   it.each(['/api/customers', '/api/customers/me', '/api/accounts/customer/1', '/api/accounts/account-1/details',
     '/api/credits', '/api/credits/me', '/api/credits/me/telegram', '/api/credits/CR-123', '/api/credits/CR-123/accept', '/api/credits/CR-123/refuse',
-    '/api/chat', `${location.origin}/api/customers/2`, 'http://localhost:8080/accounts'])('adds the Bearer only to Gateway URL %s', async url => {
+    '/api/analytics/accounts/account-1', '/api/analytics/accounts/account-1?from=2026-12-01&to=2026-12-31', '/api/chat', `${location.origin}/api/customers/2`, 'http://localhost:8080/accounts'])('adds the Bearer only to Gateway URL %s', async url => {
     const result = firstValueFrom(http.get(url));
     const request = await requestFor(url);
     expect(auth.refreshToken).toHaveBeenCalledOnce();
@@ -54,7 +54,7 @@ describe('JWT interceptor', () => {
   it.each(['https://external.example/api/customers', '//external.example/api/accounts',
     'http://localhost:8080.evil.example/customers', 'http://localhost:8080@evil.example/customers',
     'http://localhost:8081/customers', 'http://localhost:8180/realms/ebanking-realm',
-    '/assets/file.json', '/api/customers-extra', '/api/credits-extra',
+    '/assets/file.json', '/api/customers-extra', '/api/credits-extra', '/api/analytics-extra', '/api/analytics/accounts', 'https://external.example/api/analytics/accounts/account-1', 'http://localhost:8086/analytics/accounts/account-1',
     '/api/customers/../../assets/file.json', '/api/accounts/%2Felsewhere', '/api/mcp'])('never transmits Bearer to %s', async url => {
     const result = firstValueFrom(http.get(url, { headers: { Authorization: 'Bearer synthetic-token' } }));
     const request = requests.expectOne(url);

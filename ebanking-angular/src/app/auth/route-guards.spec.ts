@@ -40,17 +40,17 @@ describe('Angular navigation RBAC', () => {
 
   it('loads protected banking screens on demand', () => {
     const protectedRoutes = routes.filter(route => route.data?.['roles']);
-    expect(protectedRoutes).toHaveLength(5);
+    expect(protectedRoutes).toHaveLength(8);
     expect(protectedRoutes.every(route => typeof route.loadComponent === 'function' && !route.component)).toBe(true);
   });
 
-  it.each(['/dashboard', '/customers', '/accounts', '/chatbot'])('allows ADVISOR to access %s directly', async url => {
+  it.each(['/dashboard', '/customers', '/accounts', '/chatbot', '/credits', '/analytics', '/credit-statistics'])('allows ADVISOR to access %s directly', async url => {
     const harness = await RouterTestingHarness.create(url);
     expect(TestBed.inject(Router).url).toBe(url);
     expect(harness.routeNativeElement?.textContent).toContain('Protected screen');
   });
 
-  it.each(['/customers'])('denies CLIENT the existing global screen %s', async url => {
+  it.each(['/customers', '/analytics', '/credit-statistics'])('denies CLIENT the existing global screen %s', async url => {
     auth.getRoles.mockReturnValue(['CLIENT']);
     const harness = await RouterTestingHarness.create(url);
     expect(TestBed.inject(Router).url).toBe('/403');
@@ -59,7 +59,7 @@ describe('Angular navigation RBAC', () => {
     expect(auth.login).not.toHaveBeenCalled();
   });
 
-  it.each(['/dashboard', '/profile', '/accounts', '/chatbot'])('allows CLIENT to access %s', async url => {
+  it.each(['/dashboard', '/profile', '/accounts', '/chatbot', '/credits'])('allows CLIENT to access %s', async url => {
     auth.getRoles.mockReturnValue(['CLIENT']);
     await RouterTestingHarness.create(url);
     expect(TestBed.inject(Router).url).toBe(url);

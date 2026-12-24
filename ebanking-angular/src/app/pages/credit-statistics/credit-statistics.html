@@ -1,0 +1,252 @@
+﻿<section class="statistics-page">
+
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">ESPACE CONSEILLER</span>
+      <h1>Dashboard Crédit</h1>
+      <p>Suivi et analyse des demandes de crédit bancaire.</p>
+    </div>
+
+    <button
+      class="primary-btn"
+      type="button"
+      (click)="refresh()"
+      [disabled]="loading() || !activeFilter() || !dataMatchesSession">
+      Actualiser
+    </button>
+  </header>
+
+  @if (!dataMatchesSession) {
+    <div class="alert" role="alert">
+      Accès réservé aux conseillers bancaires.
+    </div>
+  } @else {
+
+    <div class="source-banner">
+      <div>
+        <strong>Angular &amp; Telegram</strong>
+        <p>Actualisation automatique toutes les 30 secondes</p>
+      </div>
+      <span>
+        {{ loading() ? 'Chargement...' :
+           error() ? 'Indisponible' :
+           statistics() ? 'À jour' : 'En attente' }}
+      </span>
+    </div>
+
+    <form class="panel" (ngSubmit)="applyFilters()">
+
+      <h2>Filtres d'analyse</h2>
+      <p class="muted">
+        Sélectionnez la période de soumission des demandes (UTC).
+      </p>
+
+      <div class="filters-grid">
+        <label for="credit-from">
+          Date de début
+          <input
+            id="credit-from"
+            type="date"
+            name="from"
+            [(ngModel)]="from"
+            required>
+        </label>
+
+        <label for="credit-to">
+          Date de fin
+          <input
+            id="credit-to"
+            type="date"
+            name="to"
+            [(ngModel)]="to"
+            required>
+        </label>
+      </div>
+
+      <div class="actions">
+        <button class="primary-btn" type="submit">
+          Appliquer les filtres
+        </button>
+
+        <button
+          class="secondary-btn"
+          type="button"
+          (click)="resetFilters()">
+          Mois actuel
+        </button>
+      </div>
+
+    </form>
+
+    @if (error()) {
+      <div class="alert" role="alert">{{ error() }}</div>
+    }
+
+    @if (loading() && !statistics()) {
+      <div class="panel" role="status">
+        Chargement des statistiques...
+      </div>
+    }
+
+    @if (statistics(); as data) {
+
+      <div class="period-info">
+        <div>
+          <strong>Période analysée</strong>
+          <p>{{ activeFilter()?.from }} — {{ activeFilter()?.to }}</p>
+        </div>
+
+        @if (lastUpdated(); as updated) {
+          <span>
+            Dernière mise à jour : {{ updated | date:'HH:mm:ss' }}
+          </span>
+        }
+      </div>
+
+      <div class="stats-grid">
+
+        <article class="stat-card">
+          <span class="stat-icon blue">#</span>
+          <span class="muted">Total des demandes</span>
+          <strong>{{ data.total }}</strong>
+          <small>Angular et Telegram</small>
+        </article>
+
+        <article class="stat-card">
+          <span class="stat-icon amber">...</span>
+          <span class="muted">En attente</span>
+          <strong class="amber-text">{{ data.pending }}</strong>
+          <small>Demandes à traiter</small>
+        </article>
+
+        <article class="stat-card">
+          <span class="stat-icon green">+</span>
+          <span class="muted">Acceptées</span>
+          <strong class="green-text">{{ data.accepted }}</strong>
+          <small>Décisions favorables</small>
+        </article>
+
+        <article class="stat-card">
+          <span class="stat-icon red">-</span>
+          <span class="muted">Refusées</span>
+          <strong class="red-text">{{ data.refused }}</strong>
+          <small>Décisions défavorables</small>
+        </article>
+
+      </div>
+
+      <article class="panel duration-panel">
+        <span class="stat-icon blue">T</span>
+        <div>
+          <h2>Délai moyen de traitement</h2>
+          <strong class="duration">{{ averageDuration() }}</strong>
+          <p class="muted">
+            Calculé sur {{ data.decisionSampleCount }}
+            demande(s) traitée(s).
+          </p>
+          @if (data.decisionSampleCount < data.processed) {
+            <p class="muted">
+              Certaines décisions ont des dates invalides ou manquantes.
+            </p>
+          }
+        </div>
+      </article>
+
+      <div class="charts-grid">
+
+        <article class="panel">
+          <h2>Répartition par statut</h2>
+          <p class="muted">État des demandes de la période</p>
+
+          @if (data.total > 0) {
+
+            <div class="donut"
+              role="img"
+              [attr.aria-label]="'En attente : ' + data.pending +
+                ', acceptées : ' + data.accepted +
+                ', refusées : ' + data.refused"
+              [style.background]="'conic-gradient(#f59e0b 0% ' +
+                pendingPercent() + '%, #16a34a ' +
+                pendingPercent() + '% ' +
+                (pendingPercent() + acceptedPercent()) +
+                '%, #ef4444 ' +
+                (pendingPercent() + acceptedPercent()) + '% 100%)'">
+
+              <div class="donut-center">
+                <strong>{{ data.total }}</strong>
+                <span>Demandes</span>
+              </div>
+            </div>
+
+          } @else {
+            <div class="empty-chart">
+              Aucune demande sur cette période.
+            </div>
+          }
+
+          <div class="legend">
+            <div>
+              <span class="dot pending"></span>
+              En attente
+              <strong>{{ pendingPercent() | number:'1.0-1' }} %</strong>
+            </div>
+            <div>
+              <span class="dot accepted"></span>
+              Acceptées
+              <strong>{{ acceptedPercent() | number:'1.0-1' }} %</strong>
+            </div>
+            <div>
+              <span class="dot refused"></span>
+              Refusées
+              <strong>{{ refusedPercent() | number:'1.0-1' }} %</strong>
+            </div>
+          </div>
+        </article>
+
+        <article class="panel">
+          <h2>Répartition par canal</h2>
+          <p class="muted">Origine des demandes de crédit</p>
+
+          <div class="channel">
+            <div class="channel-heading">
+              <strong>Angular</strong>
+              <span>{{ data.angular }} demande(s)</span>
+            </div>
+
+            <div class="bar-track">
+              <div class="bar angular"
+                [style.width.%]="angularPercent()"></div>
+            </div>
+
+            <small>{{ angularPercent() | number:'1.0-1' }} %</small>
+          </div>
+
+          <div class="channel">
+            <div class="channel-heading">
+              <strong>Telegram</strong>
+              <span>{{ data.telegram }} demande(s)</span>
+            </div>
+
+            <div class="bar-track">
+              <div class="bar telegram"
+                [style.width.%]="telegramPercent()"></div>
+            </div>
+
+            <small>{{ telegramPercent() | number:'1.0-1' }} %</small>
+          </div>
+
+          <div class="channel-note">
+            Les deux canaux alimentent le même service de crédit
+            et les mêmes indicateurs.
+          </div>
+        </article>
+
+      </div>
+
+      <footer class="muted">
+        Source : Credit Microservice — PostgreSQL — API Gateway.
+      </footer>
+
+    }
+  }
+</section>

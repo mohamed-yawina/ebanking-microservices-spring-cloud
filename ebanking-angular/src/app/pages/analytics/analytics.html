@@ -1,0 +1,253 @@
+﻿<section class="analytics-page">
+
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">ESPACE CONSEILLER</span>
+      <h1>Analytics bancaire</h1>
+      <p>Suivi des opérations bancaires en temps quasi réel.</p>
+    </div>
+
+    <button
+      type="button"
+      class="primary-btn"
+      (click)="refresh()"
+      [disabled]="loading() || !activeFilter() || !dataMatchesSession">
+      {{ loading() ? 'Actualisation...' : 'Actualiser' }}
+    </button>
+  </header>
+
+  @if (!dataMatchesSession) {
+    <div class="error" role="alert">
+      Session indisponible ou accès non autorisé.
+    </div>
+  } @else {
+
+    <div class="stream-status">
+      <span class="status-dot"
+        [class.inactive]="!!error() || !!accountsError() || !summary()">
+      </span>
+      <div>
+        <strong>Apache Kafka Streams</strong>
+        <p>Actualisation automatique toutes les 10 secondes</p>
+      </div>
+      <span class="status-label">
+        {{ error() || accountsError() ? 'Indisponible' :
+           summary() ? 'Connecté' : 'En attente' }}
+      </span>
+    </div>
+
+    @if (accountsLoading()) {
+      <div class="empty-state" role="status">
+        Chargement des comptes bancaires...
+      </div>
+    } @else if (accountsError()) {
+      <div class="error" role="alert">
+        {{ accountsError() }}
+        <button class="secondary-btn" (click)="loadAccounts()">
+          Réessayer
+        </button>
+      </div>
+    } @else if (accounts().length === 0) {
+      <div class="empty-state">
+        Aucun compte bancaire disponible.
+      </div>
+    } @else {
+
+      <form class="filter-panel" (ngSubmit)="applyFilters()">
+
+        <div class="filter-heading">
+          <h2>Filtres d'analyse</h2>
+          <p>Sélectionnez un compte et une période.</p>
+        </div>
+
+        <div class="filter-grid">
+
+          <div class="field account-field">
+            <label for="account">Compte bancaire</label>
+
+            <select id="account"
+              name="account"
+              [(ngModel)]="accountId"
+              required>
+
+              @for (account of accounts(); track account.id) {
+                <option [value]="account.id">
+                  {{ account.id }} —
+                  {{ account.type === 'CURRENT_ACCOUNT'
+                    ? 'Courant' : 'Épargne' }}
+                  — Client {{ account.customerId }}
+                </option>
+              }
+
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="from">Date de début</label>
+            <input id="from"
+              type="date"
+              name="from"
+              [(ngModel)]="from"
+              required>
+          </div>
+
+          <div class="field">
+            <label for="to">Date de fin</label>
+            <input id="to"
+              type="date"
+              name="to"
+              [(ngModel)]="to"
+              required>
+          </div>
+
+        </div>
+
+        <div class="filter-actions">
+          <button type="submit" class="primary-btn">
+            Appliquer les filtres
+          </button>
+
+          <button type="button"
+            class="secondary-btn"
+            (click)="resetFilters()">
+            Mois actuel
+          </button>
+        </div>
+
+      </form>
+
+      @if (error()) {
+        <div class="error" role="alert">{{ error() }}</div>
+      }
+
+      @if (loading() && !summary()) {
+        <div class="empty-state" role="status">
+          Chargement des statistiques...
+        </div>
+      }
+
+      @if (summary(); as data) {
+
+        <div class="period-info">
+          <div>
+            <strong>Période analysée</strong>
+            <span>{{ data.from }} — {{ data.to }}</span>
+          </div>
+
+          @if (lastUpdated(); as updated) {
+            <span class="updated">
+              Dernière mise à jour : {{ updated | date:'HH:mm:ss' }}
+            </span>
+          }
+        </div>
+
+        <div class="stats-grid">
+
+          <article class="stat-card">
+            <span class="stat-icon blue">#</span>
+            <h3>Nombre d'opérations</h3>
+            <div class="stat-value">{{ data.totals.count }}</div>
+            <p>Transactions enregistrées</p>
+          </article>
+
+          <article class="stat-card">
+            <span class="stat-icon green">+</span>
+            <h3>Total des crédits</h3>
+            <div class="stat-value positive">
+              {{ data.totals.credit | number:'1.2-2' }}
+              <small>MAD</small>
+            </div>
+            <p>Entrées d'argent</p>
+          </article>
+
+          <article class="stat-card">
+            <span class="stat-icon red">−</span>
+            <h3>Total des débits</h3>
+            <div class="stat-value negative">
+              {{ data.totals.debit | number:'1.2-2' }}
+              <small>MAD</small>
+            </div>
+            <p>Sorties d'argent</p>
+          </article>
+
+          <article class="stat-card">
+            <span class="stat-icon blue">↗</span>
+            <h3>Flux net</h3>
+            <div class="stat-value"
+              [class.positive]="netFlow() >= 0"
+              [class.negative]="netFlow() < 0">
+              {{ netFlow() > 0 ? '+' : '' }}{{ netFlow() | number:'1.2-2' }}
+              <small>MAD</small>
+            </div>
+            <p>Crédits moins débits</p>
+          </article>
+
+        </div>
+
+        <div class="chart-panel">
+
+          <h2>Comparaison des flux bancaires</h2>
+          <p>Montants cumulés sur la période sélectionnée.</p>
+
+          @if (data.totals.count === 0) {
+            <div class="empty-state">
+              Aucune opération enregistrée sur cette période.
+            </div>
+          } @else {
+
+            <div class="chart" role="img"
+              [attr.aria-label]="'Crédits : ' + data.totals.credit +
+                ' MAD. Débits : ' + data.totals.debit + ' MAD.'">
+
+              <div class="chart-row">
+                <div class="chart-label">
+                  <span>Crédits</span>
+                  <strong class="positive">
+                    {{ data.totals.credit | number:'1.2-2' }} MAD
+                  </strong>
+                </div>
+                <div class="bar-track">
+                  <div class="bar credit-bar"
+                    [style.width.%]="creditPercent()">
+                  </div>
+                </div>
+              </div>
+
+              <div class="chart-row">
+                <div class="chart-label">
+                  <span>Débits</span>
+                  <strong class="negative">
+                    {{ data.totals.debit | number:'1.2-2' }} MAD
+                  </strong>
+                </div>
+                <div class="bar-track">
+                  <div class="bar debit-bar"
+                    [style.width.%]="debitPercent()">
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          }
+
+        </div>
+
+        <div class="source-info">
+          <strong>Source des données</strong>
+          <p>
+            Ebank Service → Apache Kafka → Kafka Streams →
+            Analytics Service → API Gateway → Angular
+          </p>
+          <p>
+            Les statistiques sont calculées à partir des opérations
+            enregistrées dans le journal bancaire.
+          </p>
+        </div>
+
+      }
+
+    }
+
+  }
+
+</section>
