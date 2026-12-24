@@ -2,7 +2,7 @@
 
 # E-Banking Microservices Platform
 
-**Spring Boot · Spring Cloud · Angular 22 · Docker · Gemini AI · MCP**
+**Spring Boot · Spring Cloud · Angular 22 · Kafka · Docker · Keycloak · Gemini AI · MCP**
 
 An educational full-stack banking platform demonstrating **service discovery, centralized configuration, API routing, inter-service communication, fault tolerance, and AI-assisted interactions**.
 
@@ -25,6 +25,8 @@ This repository contains a modular E-Banking application developed as a **softwa
 ### Key capabilities
 
 - Customer and bank-account management through REST APIs
+- Persistent banking ledger with idempotent debit and credit operations
+- Event-driven banking analytics with Apache Kafka and Kafka Streams
 - Secure credit requests and advisor decisions with PostgreSQL 17, Flyway and optimistic concurrency control
 - **Spring Cloud Gateway** with service-discovery-based routing
 - **Netflix Eureka** for service registration and discovery
@@ -76,17 +78,19 @@ The diagram summarizes configured routes and components; it is not a guarantee t
 | Angular + Nginx | 4200 | Browser-facing web application |
 | Gateway Service | 8080 | API routing and service discovery |
 | Customer Service | 8081 | Customer REST endpoints |
-| E-Bank Service | 8082 | Banking and account endpoints |
+| E-Bank Service | 8082 | Persistent accounts and transactional banking ledger |
+| Analytics Service | 8086 (internal) | Kafka Streams banking aggregates |
+| Apache Kafka | 9092 (internal) | KRaft event broker |
 | Credit Service | 8083 (internal) | Credit requests and advisor decisions |
 | PostgreSQL (Credit) | 5432 (internal) | Persistent credit database, dedicated volume |
-| AI Chatbot Service | 8084 | Gemini-based assistant and bot integrations |
-| MCP Server Service | 8085 | Model Context Protocol integration |
+| AI Chatbot Service | 8084 (internal) | Gemini-based assistant and bot integrations |
+| MCP Server Service | 8085 (internal) | Model Context Protocol integration |
 | Eureka Discovery | 8761 | Service registry and dashboard |
 | Config Server | 8888 | Centralized Spring configuration |
 | Keycloak | 8180 | Local OAuth2/OIDC identity provider |
 | PostgreSQL (Keycloak) | 5432 (internal) | Persistent realm and identity storage |
 
-**Gateway route definitions:** `/customers/**`, `/accounts/**`, `/chat/**`, and `/credits/**` are configured in `ebanking-config-repo/gateway-service.properties`.
+**Gateway route definitions:** `/customers/**`, `/accounts/**`, `/chat/**`, `/credits/**`, and `/analytics/**` are configured in `ebanking-config-repo/gateway-service.properties`.
 
 ## Technology stack
 
@@ -96,7 +100,8 @@ The diagram summarizes configured routes and components; it is not a guarantee t
 | Microservices | Spring Cloud Gateway, Eureka, Spring Cloud Config, OpenFeign, LoadBalancer, Resilience4J |
 | Frontend | Angular 22, TypeScript, HTML, CSS |
 | AI & integrations | Spring AI, Google Gemini, MCP, Telegram, Discord (JDA) |
-| Database | H2 in-memory for existing banking services; PostgreSQL 17/Flyway for Credit |
+| Database | H2 file for Ebank, H2 in-memory for Customer, PostgreSQL 17/Flyway for Credit |
+| Event streaming | Apache Kafka, KRaft, Kafka Streams |
 | Identity | Keycloak 26.4.7, PostgreSQL 17 Alpine, OAuth2/OIDC |
 | Infrastructure | Docker, Docker Compose, Nginx, Git |
 
@@ -163,14 +168,14 @@ docker compose --env-file ebanking-docker/.env -f ebanking-docker/compose.yaml c
 ### 4. Build and launch
 
 ```bash
-docker compose -f ebanking-docker/compose.yaml up --build -d
+docker compose --env-file ebanking-docker/.env -f ebanking-docker/compose.yaml up --build -d
 ```
 
 ### 5. Inspect status and logs
 
 ```bash
-docker compose -f ebanking-docker/compose.yaml ps
-docker compose -f ebanking-docker/compose.yaml logs --tail=100 gateway-service
+docker compose --env-file ebanking-docker/.env -f ebanking-docker/compose.yaml ps
+docker compose --env-file ebanking-docker/.env -f ebanking-docker/compose.yaml logs --tail=100 gateway-service
 ```
 
 ### 6. Open local endpoints
@@ -186,10 +191,10 @@ These addresses assume successful local startup with the published Compose port 
 ### 7. Stop
 
 ```bash
-docker compose -f ebanking-docker/compose.yaml down
+docker compose --env-file ebanking-docker/.env -f ebanking-docker/compose.yaml down
 ```
 
-> **Data persistence:** The inspected banking service configuration uses `jdbc:h2:mem:ebank-db` and `spring.jpa.hibernate.ddl-auto=create-drop`. Treat data as temporary: restarting the service can erase it.
+> **Data persistence:** Ebank now uses persistent H2 file storage in the `ebank-data` volume. Kafka, Analytics, Credit and Keycloak also use persistent volumes. Customer still uses an in-memory database. Avoid restarting Customer when its data must be preserved. Never remove volumes without a verified backup.
 
 ## Configuration and security
 
@@ -239,11 +244,11 @@ The repository structure, Compose definitions, Maven dependencies, Angular packa
 
 Items to verify when running locally:
 
-1. **Docker networking:** `ebanking-config-repo/ebank-service.properties` uses `http://localhost:8761/eureka/` for Eureka. Inside a container, `localhost` refers to that container, not the Eureka container. Confirm that the configuration resolves to the appropriate Docker service hostname.
+1. **Docker networking:** Ebank and Analytics register with Eureka using Docker DNS hostnames. Kafka remains on an isolated internal network. Dynamic Nginx upstream resolution remains a deployment improvement.
 2. **Service readiness:** Compose includes health checks and `depends_on` conditions. Check container health and logs if startup is blocked.
 3. **Version alignment:** The validated Credit module uses Spring Boot 4.1.3 and Spring Cloud 2025.1.4. Verify dependency compatibility during future upgrades.
 4. **AI integrations:** Gemini, Telegram, and Discord require valid credentials and may not work with placeholder values.
-5. **Data storage:** H2 in-memory databases are suitable for development and demos, not persistent banking records.
+5. **Data storage:** Customer still uses in-memory H2. Ebank uses persistent single-instance H2 file storage for this educational deployment.
 6. **Licensing:** No license is declared in this README; check repository licensing before reuse or redistribution.
 
 ## Suggested verification commands
@@ -294,3 +299,59 @@ Le bot traite ces commandes directement. L'outil MCP `createTelegramCredit` ne p
 ### Validation E2E Telegram réelle (phases 10–12)
 
 TLS rétabli, association CLIENT effectuée, annulation sans création, puis demande de **1 000 MAD sur 4 mois** confirmée avec référence retournée. La demande est apparue dans Angular pour ADVISOR, a été acceptée, puis le CLIENT a vu le statut **ACCEPTED**. Tests automatisés ciblés : **77 PASS, 1 test ignoré**. Le rapport détaillé est dans [PHASE10_12_VALIDATION_REPORT.md](docs/PHASE10_12_VALIDATION_REPORT.md).
+
+## Phases 13 à 15 — Opérations et Analytics
+
+Ebank conserve les écritures débit et crédit avec les soldes avant et après chaque mouvement. Kafka Streams calcule le nombre et les totaux par compte sur une période UTC. Les routes `/accounts/{id}/operations` et `/analytics/accounts/{id}` exigent ADVISOR.
+
+**Avant de recréer Ebank**, exporter et vérifier les comptes H2 en mémoire. Suivre la [procédure de reprise et le contrat REST](docs/PHASE13_15_OPERATIONS.md) pour préparer le volume et comparer les soldes.
+
+
+### Architecture of banking operations
+
+    Angular / REST client
+            |
+       API Gateway
+            |
+       Ebank Service ---- Persistent H2 ledger
+            |
+       Reliable event relay
+            |
+       Apache Kafka (KRaft)
+       bank.operations.v1
+            |
+       Kafka Streams
+            |
+       Analytics Service
+
+### Banking operations API
+
+| Method | Gateway path | Role |
+|---|---|---|
+| POST | /accounts/{id}/operations | ADVISOR |
+| GET | /accounts/{id}/operations?after=0 | ADVISOR |
+| GET | /analytics/accounts/{id}?from=2026-12-01&to=2026-12-31 | ADVISOR |
+
+### Phase 13-15 validation
+
+Validated on December 24, 2026:
+
+- 40 previous targeted automated tests passed.
+- 10 real functional scenarios passed.
+- 14 Docker containers healthy.
+- 15 original bank accounts preserved.
+- Debit, credit, idempotency and insufficient funds validated.
+- Kafka publication and Kafka Streams aggregation validated.
+- Real Keycloak CLIENT and ADVISOR access controls validated.
+
+The demonstration account contains two operations:
+500 MAD credited and 200 MAD debited, with a final balance
+of 1300 MAD.
+
+Documentation:
+
+- [Operations documentation](docs/PHASE13_15_OPERATIONS.md)
+- [Validation report](docs/PHASE13_15_VALIDATION_REPORT.md)
+
+Angular analytics dashboards and monthly Spring Batch
+statements are planned for subsequent phases.

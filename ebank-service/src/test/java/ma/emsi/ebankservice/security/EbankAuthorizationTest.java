@@ -198,6 +198,28 @@ class EbankAuthorizationTest extends EbankSecurityTestSupport {
     }
 
     @Test
+    void operationJournal() throws Exception {
+        String url = "/accounts/" + accountId(1L) + "/operations";
+        String request = """
+                {"operationId":"edbe1488-b2d6-4247-97b7-178e62ff3425","direction":"DEBIT","amount":0.10}
+                """;
+        mvc.perform(get(url)).andExpect(status().isUnauthorized());
+        mvc.perform(get(url).header("Authorization", "Bearer owner-token")).andExpect(status().isForbidden());
+        mvc.perform(post(url).header("Authorization", "Bearer owner-token").contentType("application/json")
+                .content(request)).andExpect(status().isForbidden());
+        for (int i = 0; i < 2; i++) {
+            mvc.perform(post(url).header("Authorization", "Bearer advisor-token").contentType("application/json")
+                    .content(request)).andExpect(status().isOk());
+        }
+        mvc.perform(post(url).header("Authorization", "Bearer advisor-token").contentType("application/json")
+                .content(request.replace("DEBIT", "CREDIT"))).andExpect(status().isConflict());
+        mvc.perform(post(url).header("Authorization", "Bearer advisor-token").contentType("application/json")
+                .content(request.replace("0.10", "0.001"))).andExpect(status().isBadRequest());
+        mvc.perform(get(url).header("Authorization", "Bearer advisor-token"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
+    }
+
+    @Test
     void advisorCrudPreservesExistingBehavior() throws Exception {
         String id = accountId(3L);
         mvc.perform(post("/accounts").header(HttpHeaders.AUTHORIZATION, "Bearer advisor-token")

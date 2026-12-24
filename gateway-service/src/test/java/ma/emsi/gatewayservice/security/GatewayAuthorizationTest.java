@@ -214,6 +214,17 @@ class GatewayAuthorizationTest extends GatewaySecurityTestSupport {
     }
 
     @ParameterizedTest
+    @CsvSource({"GET,/accounts/1/operations,advisor-token", "POST,/accounts/1/operations,advisor-token",
+            "GET,/analytics/accounts/1,advisor-token"})
+    void advisorLedgerRoutes(String method, String path, String token) {
+        client.method(HttpMethod.valueOf(method)).uri(path).exchange().expectStatus().isUnauthorized();
+        client.method(HttpMethod.valueOf(method)).uri(path).headers(headers -> headers.setBearerAuth("client-token"))
+                .exchange().expectStatus().isForbidden();
+        client.method(HttpMethod.valueOf(method)).uri(path).headers(headers -> headers.setBearerAuth(token))
+                .exchange().expectStatus().isOk();
+    }
+
+    @ParameterizedTest
     @CsvSource({"POST,/credits,client-token", "GET,/credits/me,client-token", "GET,/credits/CR-TEST,client-token",
             "GET,/credits/CR-TEST,advisor-token", "GET,/credits,advisor-token",
             "PATCH,/credits/CR-TEST/accept,advisor-token", "PATCH,/credits/CR-TEST/refuse,advisor-token"})

@@ -59,6 +59,7 @@ abstract class GatewaySecurityTestSupport {
         registerRoute(registry, 1, "ebank-route", "/accounts/**", uri);
         registerRoute(registry, 2, "ai-chatbot-route", "/chat/**", uri);
         registerRoute(registry, 3, "credit-route", "/credits,/credits/**", uri);
+        registerRoute(registry, 4, "analytics-route", "/analytics/accounts/{id}", uri);
     }
 
     private static void registerRoute(DynamicPropertyRegistry registry, int index, String id, String path, String uri) {

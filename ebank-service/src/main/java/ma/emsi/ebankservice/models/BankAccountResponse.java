@@ -16,7 +16,7 @@ import java.time.LocalDate;
 public class BankAccountResponse {
 
     private String id;
-    private double balance;
+    private java.math.BigDecimal balance;
     private LocalDate createdAt;
     private AccountType type;
     private Long customerId;

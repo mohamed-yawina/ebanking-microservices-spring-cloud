@@ -15,6 +15,10 @@ import org.springframework.test.web.servlet.MockMvc;
         "spring.cloud.discovery.enabled=false",
         "eureka.client.enabled=false",
         "spring.cloud.service-registry.auto-registration.enabled=false",
+        "bank.demo=true",
+        "spring.datasource.url=jdbc:h2:mem:ledger-test",
+        "spring.jpa.hibernate.ddl-auto=create-drop",
+        "spring.sql.init.mode=always",
         "spring.jpa.show-sql=false"
 })
 @AutoConfigureMockMvc

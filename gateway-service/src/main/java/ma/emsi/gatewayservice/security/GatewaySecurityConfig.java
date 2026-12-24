@@ -54,6 +54,8 @@ public class GatewaySecurityConfig {
                         .accessDeniedHandler(new BearerTokenServerAccessDeniedHandler()))
                 .authorizeExchange(exchanges -> exchanges
                         .pathMatchers(HttpMethod.GET, "/actuator/health").permitAll()
+                        .pathMatchers(HttpMethod.GET, "/analytics/accounts/{id}", "/accounts/{id}/operations").hasRole("ADVISOR")
+                        .pathMatchers(HttpMethod.POST, "/accounts/{id}/operations").hasRole("ADVISOR")
                         .pathMatchers(HttpMethod.GET, "/chat").hasAnyRole("CLIENT", "ADVISOR")
                         .pathMatchers(HttpMethod.GET, "/customers/me").hasRole("CLIENT")
                         .pathMatchers("/customers/me").denyAll()
@@ -94,6 +96,8 @@ public class GatewaySecurityConfig {
         source.registerCorsConfiguration("/credits/{reference}", corsFor("GET"));
         source.registerCorsConfiguration("/credits/{reference}/accept", corsFor("PATCH"));
         source.registerCorsConfiguration("/credits/{reference}/refuse", corsFor("PATCH"));
+        source.registerCorsConfiguration("/analytics/accounts/{id}", corsFor("GET"));
+        source.registerCorsConfiguration("/accounts/{id}/operations", corsFor("GET", "POST"));
         source.registerCorsConfiguration("/chat", corsFor("GET"));
         for (String path : COLLECTION_PATHS) {
             source.registerCorsConfiguration(path, corsFor("GET", "POST"));

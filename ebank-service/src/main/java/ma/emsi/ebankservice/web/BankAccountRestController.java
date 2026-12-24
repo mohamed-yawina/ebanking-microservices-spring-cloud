@@ -3,15 +3,15 @@ package ma.emsi.ebankservice.web;
 
 import lombok.RequiredArgsConstructor;
 import ma.emsi.ebankservice.entities.BankAccount;
+import ma.emsi.ebankservice.ledger.Ledger;
 import ma.emsi.ebankservice.models.BankAccountResponse;
-import ma.emsi.ebankservice.repositories.BankAccountRepository;
+
 import ma.emsi.ebankservice.services.BankAccountService;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -22,12 +22,13 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class BankAccountRestController {
 
-    private final BankAccountRepository repository;
+
     private final BankAccountService bankAccountService;
+    private final Ledger ledger;
     // 1. Récupérer tous les comptes
     @GetMapping
     public List<BankAccount> getAllAccounts() {
-        return repository.findAll();
+        return ledger.accounts();
     }
 
     // 2. Récupérer un compte par son ID
@@ -51,7 +52,7 @@ public class BankAccountRestController {
         account.setId(UUID.randomUUID().toString());
         account.setCreatedAt(LocalDate.now());
 
-        BankAccount savedAccount = repository.save(account);
+        BankAccount savedAccount = ledger.open(account);
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)
@@ -64,13 +65,7 @@ public class BankAccountRestController {
             @PathVariable String id,
             @RequestBody BankAccount account, JwtAuthenticationToken authentication) {
 
-        BankAccount existingAccount = bankAccountService.getAccountById(id, authentication);
-
-        existingAccount.setBalance(account.getBalance());
-        existingAccount.setType(account.getType());
-        existingAccount.setCustomerId(account.getCustomerId());
-
-        return repository.save(existingAccount);
+        return ledger.update(id, account);
     }
 
     // 6. Supprimer un compte bancaire
@@ -78,14 +73,7 @@ public class BankAccountRestController {
     public ResponseEntity<Void> deleteAccount(
             @PathVariable String id) {
 
-        if (!repository.existsById(id)) {
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND,
-                    "Bank account not found"
-            );
-        }
-
-        repository.deleteById(id);
+        ledger.close(id);
 
         return ResponseEntity.noContent().build();
     }

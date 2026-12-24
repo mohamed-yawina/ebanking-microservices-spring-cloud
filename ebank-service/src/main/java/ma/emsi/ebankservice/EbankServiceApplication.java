@@ -27,8 +27,10 @@ public class EbankServiceApplication {
 	}
 
 	@Bean
+	@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "bank.demo", havingValue = "true")
 	CommandLineRunner start(BankAccountRepository repository) {
 		return args -> {
+			if (repository.count() > 0) return;
 
 			Random random = new Random();
 
@@ -36,7 +38,7 @@ public class EbankServiceApplication {
 
 				BankAccount account = BankAccount.builder()
 						.id(UUID.randomUUID().toString())
-						.balance(1000 + random.nextDouble() * 90000)
+						.balance(java.math.BigDecimal.valueOf(random.nextLong(100000, 9100000), 2))
 						.createdAt(LocalDate.now())
 						.type(i % 2 == 0
 								? AccountType.CURRENT_ACCOUNT
@@ -47,8 +49,6 @@ public class EbankServiceApplication {
 				repository.save(account);
 			}
 
-			repository.findAll()
-					.forEach(System.out::println);
 		};
 	}
 }
