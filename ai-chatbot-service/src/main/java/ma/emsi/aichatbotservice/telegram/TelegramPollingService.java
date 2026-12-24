@@ -23,6 +23,9 @@ public class TelegramPollingService {
     private final Long allowedUserId;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private TelegramDelegate delegate;
+
     private volatile boolean running = true;
     private long offset = 0;
 
@@ -83,7 +86,14 @@ public class TelegramPollingService {
             telegramBotService.sendMessage(chatId, "Accès non autorisé.");
             return;
         }
-        if (!text.isBlank()) {
+        if ("private".equals(message.path("chat").path("type").asText()) && userId == chatId && userId > 0
+                && message.path("from").path("is_bot").isBoolean() && !message.path("from").path("is_bot").asBoolean()
+                && !message.has("forward_origin") && !message.has("via_bot") && !message.has("sender_chat")
+                && message.path("message_id").isIntegralNumber() && message.path("date").isIntegralNumber()
+                && text.length() <= 96 && text.matches("/(lier |credit$|annuler$|confirmer ).*|[0-9]+([.,][0-9]+)?")) {
+            String answer = delegate.send(userId, message.path("message_id").asLong(), message.path("date").asLong(), text);
+            telegramBotService.sendMessage(chatId, answer);
+        } else if (!text.isBlank()) {
             // A Telegram allowlist entry cannot establish a banking identity.
             telegramBotService.sendMessage(chatId, BankingChannelAccess.IDENTITY_REQUIRED);
         }

@@ -26,6 +26,36 @@ class TelegramBankingAccessTest {
     }
 
     @Test
+    void onlyDirectPrivateHumanMessagesCanTriggerDelegation() throws Exception {
+        var bot = mock(TelegramBotService.class);
+        var delegate = mock(TelegramDelegate.class);
+        var mapper = new ObjectMapper();
+        var polling = new TelegramPollingService("test-only", 42L, bot, mapper);
+        org.springframework.test.util.ReflectionTestUtils.setField(polling, "delegate", delegate);
+        try {
+            var message = mapper.readTree("""
+                    {"message_id":21,"date":100,"from":{"id":42,"is_bot":false},
+                    "chat":{"id":42,"type":"private"},"text":"/credit"}
+                    """);
+            var mutable = (com.fasterxml.jackson.databind.node.ObjectNode) message;
+            mutable.put("forward_origin", "group");
+            polling.handleMessage(message);
+            mutable.remove("forward_origin");
+            mutable.withObject("/chat").put("type", "group");
+            polling.handleMessage(message);
+            mutable.withObject("/chat").put("type", "private");
+            mutable.withObject("/from").put("is_bot", true);
+            polling.handleMessage(message);
+            verifyNoInteractions(delegate);
+            mutable.withObject("/from").put("is_bot", false);
+            when(delegate.send(42L, 21L, 100L, "/credit")).thenReturn("Montant ?");
+            polling.handleMessage(message);
+            verify(delegate, only()).send(42L, 21L, 100L, "/credit");
+            verify(bot).sendMessage(42L, "Montant ?");
+        } finally { polling.stop(); }
+    }
+
+    @Test
     void unlistedTelegramUserIsRejected() throws Exception {
         TelegramBotService bot = mock(TelegramBotService.class);
         ObjectMapper mapper = new ObjectMapper();

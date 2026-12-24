@@ -159,6 +159,8 @@ services:
     image: ebanking-mcp-server-service:1.0
     container_name: ebanking-mcp
     environment:
+      TELEGRAM_SERVICE_SUB: "${TELEGRAM_SERVICE_SUB:-}"
+      TELEGRAM_CREDIT_URL: http://credit-service:8083
       CONFIG_SERVER_URL: http://config-service:8888
       KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/ebanking-realm
       KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/ebanking-realm/protocol/openid-connect/certs
@@ -193,6 +195,9 @@ services:
       EUREKA_SERVER_URL: http://discovery-service:8761/eureka/
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-service:8761/eureka/
       MCP_SERVER_URL: http://mcp-server-service:8085
+      TELEGRAM_KEYCLOAK_CLIENT_SECRET: "${TELEGRAM_KEYCLOAK_CLIENT_SECRET:-}"
+      TELEGRAM_PROOF_KEY: "${TELEGRAM_PROOF_KEY:-}"
+      TELEGRAM_TOKEN_URL: http://keycloak:8080/realms/ebanking-realm/protocol/openid-connect/token
 
       # Google Gemini
       GEMINI_API_KEY: "${GEMINI_API_KEY:?GEMINI_API_KEY is required}"
@@ -355,6 +360,8 @@ services:
     expose:
       - "8083"
     environment:
+      TELEGRAM_SERVICE_SUB: "${TELEGRAM_SERVICE_SUB:-}"
+      TELEGRAM_PROOF_KEY: "${TELEGRAM_PROOF_KEY:-}"
       CONFIG_SERVER_URL: http://config-service:8888
       KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/ebanking-realm
       KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/ebanking-realm/protocol/openid-connect/certs

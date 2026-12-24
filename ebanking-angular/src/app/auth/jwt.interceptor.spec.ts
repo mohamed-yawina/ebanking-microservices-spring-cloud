@@ -40,7 +40,7 @@ describe('JWT interceptor', () => {
   }
 
   it.each(['/api/customers', '/api/customers/me', '/api/accounts/customer/1', '/api/accounts/account-1/details',
-    '/api/credits', '/api/credits/me', '/api/credits/CR-123', '/api/credits/CR-123/accept', '/api/credits/CR-123/refuse',
+    '/api/credits', '/api/credits/me', '/api/credits/me/telegram', '/api/credits/CR-123', '/api/credits/CR-123/accept', '/api/credits/CR-123/refuse',
     '/api/chat', `${location.origin}/api/customers/2`, 'http://localhost:8080/accounts'])('adds the Bearer only to Gateway URL %s', async url => {
     const result = firstValueFrom(http.get(url));
     const request = await requestFor(url);

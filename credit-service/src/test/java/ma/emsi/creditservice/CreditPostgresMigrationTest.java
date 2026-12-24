@@ -29,7 +29,7 @@ class CreditPostgresMigrationTest {
         String password = System.getenv("CREDIT_TEST_DB_PASSWORD");
         assertTrue(url.endsWith("/credit_test"), "A dedicated credit_test database is required");
         var flyway = Flyway.configure().dataSource(url, user, password).locations("classpath:db/migration").load();
-        assertEquals(1, flyway.migrate().migrationsExecuted);
+        assertEquals(2, flyway.migrate().migrationsExecuted);
         flyway.validate();
 
         Instant submitted = Instant.parse("2026-01-02T10:00:00Z");

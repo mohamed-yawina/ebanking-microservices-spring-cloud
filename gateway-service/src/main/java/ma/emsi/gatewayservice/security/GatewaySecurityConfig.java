@@ -57,6 +57,8 @@ public class GatewaySecurityConfig {
                         .pathMatchers(HttpMethod.GET, "/chat").hasAnyRole("CLIENT", "ADVISOR")
                         .pathMatchers(HttpMethod.GET, "/customers/me").hasRole("CLIENT")
                         .pathMatchers("/customers/me").denyAll()
+                        .pathMatchers(HttpMethod.POST, "/credits/me/telegram").hasRole("CLIENT")
+                        .pathMatchers(HttpMethod.DELETE, "/credits/me/telegram").hasRole("CLIENT")
                         .pathMatchers(HttpMethod.GET, "/credits/me").hasRole("CLIENT")
                         .pathMatchers("/credits/me").denyAll()
                         .pathMatchers(HttpMethod.POST, "/credits").hasRole("CLIENT")
@@ -86,6 +88,7 @@ public class GatewaySecurityConfig {
     private UrlBasedCorsConfigurationSource corsConfigurationSource() {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/customers/me", corsFor("GET"));
+        source.registerCorsConfiguration("/credits/me/telegram", corsFor("POST", "DELETE"));
         source.registerCorsConfiguration("/credits/me", corsFor("GET"));
         source.registerCorsConfiguration("/credits", corsFor("GET", "POST"));
         source.registerCorsConfiguration("/credits/{reference}", corsFor("GET"));

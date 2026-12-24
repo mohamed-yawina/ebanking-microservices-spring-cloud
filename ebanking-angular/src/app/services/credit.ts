@@ -8,6 +8,14 @@ export class CreditService {
   private readonly http = inject(HttpClient);
   private readonly url = '/api/credits';
 
+  telegramCode(): Observable<{code: string}> {
+    return this.http.post<{code: string}>(this.url + '/me/telegram', {});
+  }
+
+  revokeTelegram(): Observable<void> {
+    return this.http.delete<void>(this.url + '/me/telegram');
+  }
+
   create(amount: number, durationMonths: number): Observable<CreditRequest> {
     return this.http.post<CreditRequest>(this.url, { amount, durationMonths });
   }

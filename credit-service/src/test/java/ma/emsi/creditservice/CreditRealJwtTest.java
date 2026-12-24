@@ -67,6 +67,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "spring.cloud.config.enabled=false", "spring.cloud.config.import-check.enabled=false",
         "spring.cloud.discovery.enabled=false", "eureka.client.enabled=false",
         "spring.cloud.service-registry.auto-registration.enabled=false",
+        "TELEGRAM_SERVICE_SUB=service-test",
+        "TELEGRAM_PROOF_KEY=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "spring.datasource.hikari.schema=credit_security_test",
         "spring.flyway.schemas=credit_security_test", "spring.flyway.default-schema=credit_security_test",
         "spring.jpa.properties.hibernate.default_schema=credit_security_test"
 })
@@ -101,8 +104,96 @@ class CreditRealJwtTest {
         registry.add("spring.cloud.openfeign.client.config.customer-service.url", CUSTOMER::url);
     }
 
+    @Autowired org.springframework.jdbc.core.JdbcTemplate db;
+    private static final String INTERNAL = "/internal/telegram/credit";
+    private static final String LINK = "/credits/me/telegram";
+    private static final String ROLE = "TELEGRAM_CREDIT_DELEGATE";
+    private static final String AZP = "ebanking-telegram-service";
+    private static final String AUD = "ebanking-credit-delegation";
+
+    private static JWTClaimsSet.Builder delegate() {
+        return claims("service-test", List.of(ROLE)).claim("azp", AZP).audience(AUD).jwtID("binding-test");
+    }
+
+    private String issue(String owner) throws Exception {
+        String json = mvc.perform(post(LINK).header("Authorization", bearer(owner)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        return new tools.jackson.databind.json.JsonMapper().readTree(json).get("code").asText();
+    }
+
+    private String event(String jwt, long sender, int number, String text, int status) throws Exception {
+        String raw = Instant.now().getEpochSecond() + ":" + sender + ":" + number + ":" + text;
+        String data = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(raw.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        var mac = javax.crypto.Mac.getInstance("HmacSHA256");
+        mac.init(new javax.crypto.spec.SecretKeySpec(java.util.HexFormat.of().parseHex("0123456789abcdef".repeat(4)), "HmacSHA256"));
+        String proof = data + "." + java.util.HexFormat.of().formatHex(mac.doFinal(("binding-test." + data).getBytes()));
+        return mvc.perform(post(INTERNAL).header("Authorization", bearer(jwt)).header("X-Telegram-Proof", proof))
+                .andExpect(status().is(status)).andReturn().getResponse().getContentAsString();
+    }
+
+    @Test
+    void onlyDedicatedServiceCanDelegate() throws Exception {
+        for (var invalid : List.of(delegate().subject("client-one"), delegate().claim("azp", "other"),
+                delegate().audience(AUDIENCE), delegate().claim("realm_access", Map.of("roles", List.of("CLIENT"))),
+                delegate().claim("realm_access", Map.of("roles", List.of(ROLE, "ADVISOR"))))) {
+            event(sign(invalid), 42, 1, "/credit", 401);
+        }
+        mvc.perform(post(INTERNAL).header("Authorization", bearer(sign(delegate())))
+                .header("X-Telegram-Proof", "forged").header("X-Customer-Id", "1")).andExpect(status().isForbidden());
+        mvc.perform(post("/credits").header("Authorization", bearer(sign(delegate())))).andExpect(status().isUnauthorized());
+        mvc.perform(post(LINK).header("Authorization", bearer(sign(claims("advisor", List.of("ADVISOR"))))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void codeExpiryPrivateDialogueReplayAndRevocation() throws Exception {
+        String serviceToken = sign(delegate());
+        String owner = sign(claims("client-one", List.of("CLIENT")));
+        String other = sign(claims("client-two", List.of("CLIENT")));
+        String expired = issue(owner);
+        db.update("UPDATE telegram_links SET expires_at = now()-interval '1 minute'");
+        event(serviceToken, 42, 1, "/lier " + expired, 403);
+        String code = issue(owner);
+        event(serviceToken, 42, 2, "/lier " + code, 200);
+        event(serviceToken, 43, 3, "/lier " + code, 403);
+        event(serviceToken, 43, 4, "/credit", 403);
+        mvc.perform(delete(LINK).header("Authorization", bearer(other))).andExpect(status().isNoContent());
+        event(serviceToken, 42, 3, "/credit", 200);
+        event(serviceToken, 42, 4, "2500", 200);
+        String recap = event(serviceToken, 42, 5, "12", 200);
+        assertTrue(recap.contains("2500 MAD") && recap.contains("12 mois"));
+        String confirm = recap.substring(recap.indexOf("/confirmer"));
+        event(serviceToken, 42, 6, "/annuler", 200);
+        event(serviceToken, 42, 7, confirm, 200);
+        event(serviceToken, 42, 8, "/credit", 200);
+        db.update("UPDATE telegram_links SET expires_at=now()-interval '1 minute'");
+        assertTrue(event(serviceToken, 42, 9, "2500", 200).contains("expiré"));
+        event(serviceToken, 42, 10, "/credit", 200);
+        event(serviceToken, 42, 11, "3000", 200);
+        String summary = event(serviceToken, 42, 12, "18", 200);
+        event(serviceToken, 42, 13, confirm, 200);
+        assertEquals(2, repository.count());
+        String command = summary.substring(summary.indexOf("/confirmer"));
+        event(serviceToken, 43, 14, command, 403);
+        String reply = event(serviceToken, 42, 14, command, 200);
+        event(serviceToken, 42, 14, command, 403);
+        event(serviceToken, 42, 15, command, 200);
+        assertEquals(3, repository.count());
+        mvc.perform(get("/credits?channel=TELEGRAM").header("Authorization", bearer(sign(claims("advisor", List.of("ADVISOR"))))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].customerId").value(1))
+                .andExpect(jsonPath("$.content[0].amount").value(3000))
+                .andExpect(jsonPath("$.content[0].durationMonths").value(18))
+                .andExpect(jsonPath("$.content[0].reference").value(reply.substring(reply.indexOf("CR-"))));
+        mvc.perform(get("/credits/me").header("Authorization", bearer(other)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(1));
+        mvc.perform(delete(LINK).header("Authorization", bearer(owner))).andExpect(status().isNoContent());
+        event(serviceToken, 42, 16, "/credit", 403);
+    }
+
     @BeforeEach
     void setup() {
+        db.update("DELETE FROM telegram_links");
         CUSTOMER.reset();
         repository.deleteAll();
         first = service.create(new CreditCustomerContext(1L, SubmissionChannel.ANGULAR), INPUT);

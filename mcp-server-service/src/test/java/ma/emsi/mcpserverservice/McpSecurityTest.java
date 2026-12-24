@@ -73,6 +73,8 @@ class McpSecurityTest {
     static void properties(DynamicPropertyRegistry registry) {
         registry.add("KEYCLOAK_ISSUER_URI", () -> ISSUER);
         registry.add("KEYCLOAK_JWK_SET_URI", () -> gatewayUrl() + "/certs");
+        registry.add("TELEGRAM_SERVICE_SUB", () -> "telegram-test");
+        registry.add("TELEGRAM_CREDIT_URL", McpSecurityTest::gatewayUrl);
         registry.add("banking.gateway.url", McpSecurityTest::gatewayUrl);
     }
 
@@ -128,7 +130,8 @@ class McpSecurityTest {
     void advisorCanListAndConsultAuthorizedTools() throws Exception {
         String jwt = token("ADVISOR", null);
         try (McpSyncClient client = open(jwt)) {
-            assertThat(client.listTools().tools()).hasSize(7);
+            assertThat(client.listTools().tools()).hasSize(8);
+            assertThat(client.callTool(new CallToolRequest("createTelegramCredit", Map.of())).isError()).isTrue();
             assertThat(result(client, "getAllCustomers", Map.of())).contains("all-customers");
             assertThat(result(client, "getAllAccounts", Map.of())).contains("all-accounts");
             assertThat(result(client, "getCustomerById", Map.of("customerId", 2))).contains("customer-2");
@@ -270,10 +273,32 @@ class McpSecurityTest {
         assertThat(CALLS.stream().allMatch(call -> call.token().equals(jwt))).isTrue();
     }
 
+    @Test
+    void telegramDelegationForwardsOnlyBoundTransportToCredit() throws Exception {
+        String token = sign(claims("TELEGRAM_CREDIT_DELEGATE").audience("ebanking-credit-delegation")
+                .subject("telegram-test").jwtID("test-id").claim("azp", "ebanking-telegram-service"));
+        assertThat(post(token, listRequest()).statusCode()).isEqualTo(401);
+        try (var client = open(token, "fixture." + "a".repeat(64))) {
+            assertThat(client.callTool(new CallToolRequest("getMyAccounts", Map.of())).isError()).isTrue();
+            assertThat(client.callTool(new CallToolRequest("createTelegramCredit", Map.of("customerId", 1))).isError()).isTrue();
+            assertThat(CALLS).isEmpty();
+            assertThat(result(client, "createTelegramCredit", Map.of())).contains("CR-test");
+            assertThat(CALLS).hasSize(1);
+            assertThat(CALLS.stream().allMatch(call -> call.token().equals(token))).isTrue();
+        }
+    }
+
     private McpSyncClient open(String jwt) {
+        return open(jwt, null);
+    }
+
+    private McpSyncClient open(String jwt, String proof) {
         McpSyncClient client = McpClient.sync(HttpClientStreamableHttpTransport.builder(url())
                         .endpoint("/mcp").openConnectionOnStartup(false).resumableStreams(false)
-                        .httpRequestCustomizer((request, method, uri, body, context) -> request.setHeader("Authorization", "Bearer " + jwt))
+                        .httpRequestCustomizer((request, method, uri, body, context) -> {
+                            request.setHeader("Authorization", "Bearer " + jwt);
+                            if (proof != null) request.setHeader("X-Telegram-Proof", proof);
+                        })
                         .build()).requestTimeout(Duration.ofSeconds(10)).build();
         try {
             client.initialize();
@@ -351,6 +376,11 @@ class McpSecurityTest {
         CALLS.add(new GatewayCall(path, token));
         Identity identity = IDENTITIES.get(token);
         if (gatewayUnavailable) { respond(exchange, 503, "{}"); return; }
+        if (path.equals("/internal/telegram/credit") && exchange.getRequestMethod().equals("POST")
+                && ("fixture." + "a".repeat(64)).equals(exchange.getRequestHeaders().getFirst("X-Telegram-Proof"))) {
+            respond(exchange, 200, "CR-test");
+            return;
+        }
         if (identity == null) { respond(exchange, 401, "{}"); return; }
         boolean advisor = "ADVISOR".equals(identity.role());
         if (path.equals("/customers/me")) {

@@ -16,6 +16,8 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
+import org.springframework.web.client.RestClient;
+import static ma.emsi.mcpserverservice.security.TelegramSecurity.DELEGATE;
 import java.util.Map;
 import java.util.function.BiFunction;
 
@@ -31,16 +33,21 @@ public class McpToolsConfig {
                 .messageEndpoint(endpoint)
                 .contextExtractor(request -> request.principal()
                         .filter(principal -> principal instanceof JwtAuthenticationToken jwt && jwt.isAuthenticated())
-                        .map(principal -> McpTransportContext.create(Map.of(BankingTools.AUTHENTICATION_CONTEXT_KEY, principal)))
+                        .map(principal -> McpTransportContext.create(Map.of(BankingTools.AUTHENTICATION_CONTEXT_KEY, principal,
+                                "telegramProof", request.headers().firstHeader("X-Telegram-Proof") == null ? "" : request.headers().firstHeader("X-Telegram-Proof"))))
                         .orElse(McpTransportContext.EMPTY))
                 .build();
     }
 
     @Bean
-    List<SyncToolSpecification> bankingToolSpecifications(BankingTools tools) {
+    List<SyncToolSpecification> bankingToolSpecifications(BankingTools tools,
+            @Value("${TELEGRAM_CREDIT_URL:http://localhost:8083}") String creditUrl) {
+        RestClient credit = RestClient.builder().baseUrl(creditUrl).build();
         Map<String, Object> customerId = Map.of("customerId", Map.of("type", "integer", "minimum", 1));
         Map<String, Object> accountId = Map.of("accountId", Map.of("type", "string", "pattern", "^[A-Za-z0-9_-]{1,128}$"));
         return List.of(
+                tool("createTelegramCredit", "Dépôt de crédit par conversation Telegram signée", Map.of(),
+                        (context, args) -> telegramCredit(context, credit)),
                 tool("getAllCustomers", "Liste des clients bancaires (conseiller)", Map.of(),
                         (context, args) -> tools.getAllCustomers(context)),
                 tool("getCustomerById", "Consulter un client autorisé", customerId,
@@ -55,6 +62,24 @@ public class McpToolsConfig {
                         (context, args) -> tools.getMyCustomerProfile(context)),
                 tool("getMyAccounts", "Consulter mes comptes bancaires", Map.of(),
                         (context, args) -> tools.getMyAccounts(context)));
+    }
+
+    private String telegramCredit(McpTransportContext context, RestClient credit) {
+        if (!(context.get(BankingTools.AUTHENTICATION_CONTEXT_KEY) instanceof JwtAuthenticationToken service)
+                || !service.isAuthenticated()
+                || service.getAuthorities().stream().noneMatch(a -> DELEGATE.equals(a.getAuthority()))
+                || !(context.get("telegramProof") instanceof String proof)
+                || !proof.matches("[a-zA-Z0-9_-]{1,550}\\.[0-9a-f]{64}")) {
+            throw new AccessDeniedException("Delegation required");
+        }
+        String reply = credit.post().uri("/internal/telegram/credit")
+                .headers(h -> h.setBearerAuth(service.getToken().getTokenValue()))
+                .header("X-Telegram-Proof", proof)
+                .retrieve().body(String.class);
+        if (reply == null || reply.contains(service.getToken().getTokenValue()) || reply.contains(proof)) {
+            throw new IllegalStateException("Invalid credit response");
+        }
+        return reply;
     }
 
     private SyncToolSpecification tool(String name, String description, Map<String, Object> properties,

@@ -42,6 +42,8 @@ public class CreditSecurityConfig {
                 .authorizeHttpRequests(requests -> requests
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/credits/me/telegram").hasRole("CLIENT")
+                        .requestMatchers(HttpMethod.DELETE, "/credits/me/telegram").hasRole("CLIENT")
                         .requestMatchers(HttpMethod.POST, "/credits").hasRole("CLIENT")
                         .requestMatchers(HttpMethod.GET, "/credits/me").hasRole("CLIENT")
                         .requestMatchers("/credits/me").denyAll()

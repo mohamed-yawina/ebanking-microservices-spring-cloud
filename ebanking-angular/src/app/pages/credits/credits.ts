@@ -33,7 +33,48 @@ export class Credits implements OnInit {
   decisionReason = '';
   readonly pageSize = 20;
 
-  ngOnInit(): void { this.load(); }
+  private readonly owner = this.auth.getSubject();
+  telegramCode = '';
+  telegramNotice = '';
+  linking = false;
+  private codeTimer?: ReturnType<typeof setTimeout>;
+
+  get canLink(): boolean {
+    return !!this.owner && this.owner === this.auth.getSubject() && this.auth.getRoles().includes('CLIENT') && !this.advisor;
+  }
+
+  manageTelegram(revoke: boolean): void {
+    if (!this.canLink || this.linking) return;
+    this.linking = true;
+    this.telegramCode = this.telegramNotice = '';
+    clearTimeout(this.codeTimer);
+    const call: import("rxjs").Observable<{code: string} | void> = revoke ? this.service.revokeTelegram() : this.service.telegramCode();
+    call.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: result => {
+        this.linking = false;
+        if (!this.canLink) return;
+        if (result) {
+          this.telegramCode = result.code;
+          this.codeTimer = setTimeout(() => {
+            this.telegramCode = '';
+            this.cdr.markForCheck();
+          }, 300000);
+        } else this.telegramNotice = 'Association et code révoqués.';
+        this.cdr.markForCheck();
+      },
+      error: err => {
+        this.linking = false;
+        this.telegramNotice = apiErrorMessage(err, err.status === 409
+          ? 'Révoquez le lien existant avant une nouvelle association.' : 'Service Telegram indisponible.');
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  ngOnInit(): void {
+    this.destroyRef.onDestroy(() => clearTimeout(this.codeTimer));
+    this.load();
+  }
   load(): void {
     if (this.loading) return;
     this.loading = true; this.error = ''; this.requests = [];

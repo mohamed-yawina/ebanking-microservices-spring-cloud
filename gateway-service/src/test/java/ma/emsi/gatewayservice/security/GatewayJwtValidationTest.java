@@ -67,6 +67,20 @@ class GatewayJwtValidationTest extends GatewaySecurityTestSupport {
     }
 
     @Test
+    void telegramAssociationIsLimitedToTheClientAndInternalDelegationStaysPrivate() throws JOSEException {
+        String clientJwt = sign(validClaims());
+        String advisor = sign(validClaims().claim("realm_access", Map.of("roles", List.of("ADVISOR"))));
+        for (var method : List.of(org.springframework.http.HttpMethod.POST, org.springframework.http.HttpMethod.DELETE)) {
+            client.method(method).uri("/credits/me/telegram").headers(h -> h.setBearerAuth(clientJwt))
+                    .exchange().expectStatus().isOk();
+            client.method(method).uri("/credits/me/telegram").headers(h -> h.setBearerAuth(advisor))
+                    .exchange().expectStatus().isForbidden();
+        }
+        client.post().uri("/internal/telegram/credit").headers(h -> h.setBearerAuth(clientJwt))
+                .exchange().expectStatus().isForbidden();
+    }
+
+    @Test
     void creditRouteUsesTheSameRealIssuerAndAudienceValidation() throws JOSEException {
         String valid = sign(validClaims());
         client.get().uri("/credits/me").headers(headers -> headers.setBearerAuth(valid))

@@ -283,3 +283,14 @@ To validate the deployed frontend from the repository root, install the test run
 ---
 
 <div align="center"><sub>Built for learning, architecture practice, and practical full-stack experimentation.</sub></div>
+### Crédit en conversation privée Telegram (phases 10 à 12)
+
+Après le [provisionnement Keycloak](docs/KEYCLOAK_SETUP.md), le CLIENT ouvre **Crédit → Telegram** et génère un code à usage unique valable cinq minutes. Depuis le compte autorisé par `TELEGRAM_ALLOWED_USER_ID`, il envoie `/lier <code>` au bot en privé. **Révoquer le lien et le code** invalide aussi le dialogue en cours. Les administrateurs doivent révoquer le lien avant toute réaffectation d'une identité bancaire.
+
+Envoyer `/credit`, puis le montant en MAD et la durée en mois. Vérifier le récapitulatif et envoyer la commande `/confirmer` complète avec le code du récapitulatif sous cinq minutes. `/annuler` supprime le brouillon. En cas de réponse perdue, vérifier la référence dans l'historique personnel avant toute nouvelle saisie. Le conseiller retrouve la demande dans **Credit requests → Canal → Telegram**.
+
+Le bot traite ces commandes directement. L'outil MCP `createTelegramCredit` ne prend aucun argument métier. MCP et Credit vérifient le JWT dédié. Credit vérifie la preuve du bot liée au jeton, la fraîcheur, le numéro de message et l'association persistante. La confirmation et l'enregistrement du crédit partagent la même transaction. Les commandes transitent par Telegram. Réserver les URL HTTP internes au réseau Docker local de développement.
+
+### Validation E2E Telegram réelle (phases 10–12)
+
+TLS rétabli, association CLIENT effectuée, annulation sans création, puis demande de **1 000 MAD sur 4 mois** confirmée avec référence retournée. La demande est apparue dans Angular pour ADVISOR, a été acceptée, puis le CLIENT a vu le statut **ACCEPTED**. Tests automatisés ciblés : **77 PASS, 1 test ignoré**. Le rapport détaillé est dans [PHASE10_12_VALIDATION_REPORT.md](docs/PHASE10_12_VALIDATION_REPORT.md).

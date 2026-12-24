@@ -27,14 +27,27 @@ public class AuthenticatedMcpClientFactory {
         }
 
         String bearerToken = authentication.getToken().getTokenValue();
+        return connect(bearerToken, null);
+    }
+
+    public McpSyncClient telegram(String bearerToken, String proof) {
+        if (bearerToken == null || bearerToken.isBlank() || proof == null || proof.isBlank()) {
+            throw new AccessDeniedException("Delegation required");
+        }
+        return connect(bearerToken, proof);
+    }
+
+    private McpSyncClient connect(String bearerToken, String proof) {
         HttpClientStreamableHttpTransport transport = HttpClientStreamableHttpTransport.builder(serverUrl)
                 .endpoint("/mcp")
                 .customizeClient(client -> client.followRedirects(HttpClient.Redirect.NEVER))
                 .connectTimeout(Duration.ofSeconds(3))
                 .openConnectionOnStartup(false)
                 .resumableStreams(false)
-                .httpRequestCustomizer((request, method, uri, body, context) ->
-                        request.setHeader("Authorization", "Bearer " + bearerToken))
+                .httpRequestCustomizer((request, method, uri, body, context) -> {
+                    request.setHeader("Authorization", "Bearer " + bearerToken);
+                    if (proof != null) request.setHeader("X-Telegram-Proof", proof);
+                })
                 .build();
 
         return McpClient.sync(transport)

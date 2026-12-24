@@ -113,3 +113,11 @@ Les exclusions couvrent `.env`, `node_modules`, `*.log`, `*.tmp` et les sauvegar
 ## Phase 5 ? final validation
 
 The historical findings above describe their respective milestones. Angular now uses PKCE S256, memory-only tokens, shared refresh, JWT interception, role guards, personal CLIENT views and ADVISOR management. The deployed application passed 90 Angular tests and 102 real E2E checks; the initial bundle is 338.55 kB. See [Phase 5 validation report](PHASE5_VALIDATION_REPORT.md) for reproduction, results and remaining limitations.
+## Identité de service Telegram
+
+Depuis la racine du dépôt, avec Keycloak déjà démarré et les identifiants administrateur locaux dans `ebanking-docker/.env`, exécuter `node ebanking-docker/keycloak/provision-telegram.cjs` (Node.js 22+). Le script utilise le client d’administration existant du realm `master` puis configure le client confidentiel `ebanking-telegram-service` dans le realm persistant `ebanking-realm`. Il refuse un client ou un rôle homonyme dont il ne reconnaît pas la provenance.
+
+Le compte de service utilise `client_credentials`. Le seul rôle accordé et autorisé dans le jeton est `TELEGRAM_CREDIT_DELEGATE` et la seule audience est `ebanking-credit-delegation`. Les flux navigateur, Direct Access Grants, Device Authorization, CIBA et l’échange standard de jetons sont désactivés pour ce client. Le script vérifie la signature RS256 et les claims du JWT réel avant d’enregistrer le secret sous `TELEGRAM_KEYCLOAK_CLIENT_SECRET` dans le fichier ignoré. Une nouvelle exécution réutilise le client, le rôle et le secret. Aucun redémarrage ni import du realm n’est requis.
+### Paramètres Telegram pour Docker
+
+Le script de provisionnement génère aussi `TELEGRAM_PROOF_KEY` (clé aléatoire partagée uniquement entre le bot et Credit) et relève `TELEGRAM_SERVICE_SUB` pour Credit et MCP. À réexécuter après recréation du client Keycloak. Seul le chatbot reçoit `TELEGRAM_KEYCLOAK_CLIENT_SECRET`. Protéger le fichier local .env et les accès à Docker. Après rotation, recréer les seuls consommateurs concernés. La migration Flyway V2 ajoute la table des associations et des dialogues dans credit_db.

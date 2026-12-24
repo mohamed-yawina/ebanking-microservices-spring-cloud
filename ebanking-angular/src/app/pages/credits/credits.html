@@ -8,6 +8,18 @@
   @if (success) { <div class="alert success" role="status">{{ success }}</div> }
 
   @if (!advisor) {
+    @if (canLink) {
+      <section class="confirm" aria-label="Association Telegram">
+        <h2>Telegram</h2>
+        <button type="button" class="secondary-btn" [disabled]="linking" (click)="manageTelegram(false)">Générer un code</button>
+        <button type="button" class="secondary-btn" [disabled]="linking" (click)="manageTelegram(true)">Révoquer le lien et le code</button>
+        @if (telegramCode) {
+          <p>Envoyez cette commande au bot en privé dans les 5 minutes. Usage unique.</p>
+          <code style="overflow-wrap:anywhere">/lier {{ telegramCode }}</code>
+        }
+        <p role="status">{{ telegramNotice }}</p>
+      </section>
+    }
     <form class="credit-form" (ngSubmit)="$event.preventDefault(); prepareConfirmation()">
       <h2>Nouvelle demande</h2>
       <label>Montant demandé
@@ -39,10 +51,10 @@
   @if (loading) { <p class="state" role="status">Chargement des demandes…</p> }
   @else if (!requests.length) { <p class="state">Aucune demande à afficher.</p> }
   @else {
-    <div class="table-wrap"><table><thead><tr><th>Référence</th><th>Montant</th><th>Durée</th><th>Statut</th><th>Soumise le</th><th></th></tr></thead>
+    <div class="table-wrap"><table><thead><tr><th>Référence</th><th>Montant</th><th>Durée</th><th>Canal</th><th>Statut</th><th>Soumise le</th><th></th></tr></thead>
       <tbody>@for (item of requests; track item.id) { <tr>
         <td>{{ item.reference }}</td><td>{{ item.amount | currency:'MAD':'symbol':'1.2-2' }}</td><td>{{ item.durationMonths }} mois</td>
-        <td><span class="badge" [class]="'badge ' + item.status.toLowerCase()">{{ item.status }}</span></td>
+        <td>{{ item.channel }}</td><td><span class="badge" [class]="'badge ' + item.status.toLowerCase()">{{ item.status }}</span></td>
         <td>{{ item.submittedAt | date:'mediumDate' }}</td><td><button class="secondary-btn" type="button" (click)="view(item)">Détails</button></td>
       </tr> }</tbody></table></div>
     <div class="pagination"><button class="secondary-btn" (click)="changePage(-1)" [disabled]="page === 0">Précédent</button>

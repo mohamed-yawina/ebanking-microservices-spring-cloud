@@ -23,6 +23,41 @@ describe('Credit interfaces and REST contract', () => {
   });
   afterEach(() => http.verify());
 
+  it('CLIENT issues a temporary code, revokes it and clears it on a subject change', () => {
+    const fixture = TestBed.createComponent(Credits);
+    fixture.detectChanges();
+    http.expectOne('/api/credits/me?page=0&size=20').flush(page([]));
+    const component = fixture.componentInstance;
+    component.manageTelegram(false);
+    const issue = http.expectOne('/api/credits/me/telegram');
+    expect(issue.request.method).toBe('POST');
+    expect(issue.request.body).toEqual({});
+    issue.flush({ code: 'temporary-fixture' });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('/lier temporary-fixture');
+    subject.set('other');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).not.toContain('temporary-fixture');
+    subject.set('client-sub-1');
+    component.manageTelegram(true);
+    const revoke = http.expectOne('/api/credits/me/telegram');
+    expect(revoke.request.method).toBe('DELETE');
+    revoke.flush(null);
+    expect(component.telegramCode).toBe('');
+  });
+
+  it('ADVISOR can see the Telegram channel and cannot issue a pairing code', () => {
+    roles.set(['ADVISOR']);
+    const fixture = TestBed.createComponent(Credits);
+    fixture.detectChanges();
+    http.expectOne('/api/credits?page=0&size=20').flush(page([{ ...request, channel: 'TELEGRAM' }]));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('tbody').textContent).toContain('TELEGRAM');
+    expect(fixture.nativeElement.querySelector('code')).toBeNull();
+    fixture.componentInstance.manageTelegram(false);
+    http.expectNone('/api/credits/me/telegram');
+  });
+
   it('CLIENT sees only the personal history and can inspect a refusal reason', () => {
     const fixture = TestBed.createComponent(Credits); fixture.detectChanges();
     const list = http.expectOne('/api/credits/me?page=0&size=20'); list.flush(page([{ ...request, status: 'REFUSED', decisionReason: 'Revenus insuffisants' }]));
