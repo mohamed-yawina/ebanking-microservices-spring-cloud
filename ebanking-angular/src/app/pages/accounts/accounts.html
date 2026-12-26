@@ -1,49 +1,54 @@
 
-<section class="accounts-page">
+@if (auth.isAuthenticated()) {
+<section class="accounts-page bank-page">
 
-  <div class="page-header">
+  <div class="page-header bank-page-header">
     <div>
-      <h1>Accounts Management</h1>
-      <p>Gestion des comptes bancaires</p>
+      <span class="bank-eyebrow">ESPACE BANCAIRE</span><h1>{{ canManage ? 'Gestion des comptes' : 'Mes comptes' }}</h1>
+      <p>{{ canManage ? 'Gestion des comptes bancaires' : 'Consultation de vos comptes bancaires personnels' }}</p>
     </div>
 
-    <button class="primary-btn" (click)="openAddForm()">
+    @if (canManage) {
+    <button class="primary-btn" (click)="openAddForm()" [disabled]="loading || saving || detailsLoading || customers.length === 0">
       + Ajouter un compte
     </button>
+    }
   </div>
 
   @if (success) {
-    <div class="alert success">{{ success }}</div>
+    <div class="alert success" role="status">{{ success }}</div>
   }
 
   @if (error) {
-    <div class="alert error">{{ error }}</div>
+    <div class="alert error" role="alert">{{ error }}</div>
   }
 
+  @if (dataMatchesSession && !loading && (!error || accounts.length > 0)) {
   <div class="stats">
     <div class="stat-card">
-      <span>Total Accounts</span>
+      <span>Total des comptes</span>
       <h2>{{ totalAccounts }}</h2>
     </div>
 
     <div class="stat-card">
-      <span>Current Accounts</span>
+      <span>Comptes courants</span>
       <h2>{{ currentAccounts }}</h2>
     </div>
 
     <div class="stat-card">
-      <span>Saving Accounts</span>
+      <span>Comptes épargne</span>
       <h2>{{ savingAccounts }}</h2>
     </div>
 
     <div class="stat-card">
-      <span>Total Balance</span>
+      <span>Solde global</span>
       <h2>{{ totalBalance | number:'1.2-2' }}</h2>
       <small>Devise non définie</small>
     </div>
   </div>
+  }
 
-  @if (showForm) {
+  @if (dataMatchesSession && canManage && showForm) {
     <div class="form-card">
       <h3>
         {{ editing ? 'Modifier le compte' : 'Ajouter un compte' }}
@@ -115,13 +120,84 @@
     </div>
   }
 
+  @if (visibleDepositAccount; as account) {
+    <section class="form-card deposit-panel" aria-labelledby="deposit-title">
+
+      <span class="bank-eyebrow">OPERATION BANCAIRE</span>
+      <h2 id="deposit-title">Effectuer un d&eacute;p&ocirc;t</h2>
+      <p>Cr&eacute;ditez votre compte bancaire personnel.</p>
+
+      <div class="deposit-account-summary">
+        <span>Compte **** {{ account.id.slice(-4).toUpperCase() }}</span>
+        <small>Solde actuel</small>
+        <strong>{{ account.balance | number:'1.2-2' }}</strong>
+      </div>
+
+      @if (depositError) {
+        <div class="alert error" role="alert">{{ depositError }}</div>
+      }
+
+      <form (ngSubmit)="submitDeposit()">
+        <div class="form-group">
+          <label for="deposit-amount">Montant du d&eacute;p&ocirc;t</label>
+          <input
+            id="deposit-amount"
+            name="depositAmount"
+            type="number"
+            min="0.01"
+            step="0.01"
+            required
+            [(ngModel)]="depositAmount"
+            (ngModelChange)="depositConfirmed = false"
+            [disabled]="depositSaving || depositLocked"
+          />
+        </div>
+
+        @if (validDepositAmount) {
+          <div class="deposit-summary">
+            <span>Montant du d&eacute;p&ocirc;t</span>
+            <strong>+ {{ depositAmount | number:'1.2-2' }}</strong>
+            <span>Nouveau solde estim&eacute;</span>
+            <strong>{{ account.balance + (depositAmount || 0) | number:'1.2-2' }}</strong>
+          </div>
+        }
+
+        <label class="deposit-confirmation">
+          <input type="checkbox"
+                 name="depositConfirmed"
+                 [(ngModel)]="depositConfirmed"
+                 [disabled]="depositSaving"/>
+          Je confirme le montant du d&eacute;p&ocirc;t.
+        </label>
+
+        <div class="form-actions">
+          <button type="submit" class="primary-btn"
+                  [disabled]="!validDepositAmount || !depositConfirmed || depositSaving || loading || detailsLoading">
+            {{ depositSaving ? 'Traitement...' : depositLocked ? 'Reessayer le depot' : 'Confirmer le depot' }}
+          </button>
+
+          <button type="button" class="secondary-btn"
+                  (click)="cancelDeposit()"
+                  [disabled]="depositSaving || depositLocked">
+            Annuler
+          </button>
+        </div>
+
+        <p class="deposit-note">
+          Op&eacute;ration simul&eacute;e dans le cadre du projet acad&eacute;mique.
+          Aucun encaissement r&eacute;el.
+        </p>
+      </form>
+    </section>
+  }
+
   @if (detailsLoading) {
     <div class="form-card">
       Chargement des détails...
     </div>
   }
 
-  @if (selectedAccount; as account) {
+  @if (visibleSelectedAccount; as account) {
     <div class="details-card">
       <div class="details-header">
         <h3>Détails du compte</h3>
@@ -130,31 +206,73 @@
         </button>
       </div>
 
-      <p><strong>ID :</strong> {{ account.id }}</p>
-      <p>
-        <strong>Solde :</strong>
-        {{ account.balance | number:'1.2-2' }}
-      </p>
-      <p><strong>Type :</strong> {{ account.type }}</p>
-      <p>
-        <strong>Créé le :</strong>
-        {{ account.createdAt | date:'dd/MM/yyyy' }}
-      </p>
+      <div class="account-details-grid">
+        <div class="premium-account-card"
+             [class.saving-card]="account.type === 'SAVING_ACCOUNT'">
 
-      <h4>Informations du client (OpenFeign)</h4>
+          <div class="card-top">
+            <span>EBANKING AI</span>
+            <span>{{ account.type === 'CURRENT_ACCOUNT' ? 'COURANT' : 'EPARGNE' }}</span>
+          </div>
 
-      @if (account.customer) {
-        <p>
-          <strong>Nom :</strong>
-          {{ account.customer.name }}
-        </p>
-        <p>
-          <strong>Email :</strong>
-          {{ account.customer.email || 'Non disponible' }}
-        </p>
-      } @else {
-        <p>Informations client indisponibles.</p>
-      }
+          <div class="card-chip"></div>
+
+          <span class="balance-label">Solde du compte</span>
+          <strong class="card-balance">
+            {{ account.balance | number:'1.2-2' }}
+          </strong>
+
+          <div class="card-number">
+            **** **** **** {{ account.id.slice(-4).toUpperCase() }}
+          </div>
+
+          <div class="card-footer">
+            <span>{{ account.customer?.name || 'Titulaire du compte' }}</span>
+            <span>{{ account.createdAt | date:'MM/yyyy' }}</span>
+          </div>
+        </div>
+
+        <div class="account-information">
+          <h4>Informations bancaires</h4>
+
+          <dl class="information-grid">
+            <div>
+              <dt>Identifiant du compte</dt>
+              <dd class="full-id">{{ account.id }}</dd>
+            </div>
+            <div>
+              <dt>Type de compte</dt>
+              <dd>{{ account.type === 'CURRENT_ACCOUNT' ? 'Compte courant' : 'Compte épargne' }}</dd>
+            </div>
+            <div>
+              <dt>Date de création</dt>
+              <dd>{{ account.createdAt | date:'dd/MM/yyyy' }}</dd>
+            </div>
+            <div>
+              <dt>Identifiant client</dt>
+              <dd>#{{ account.customerId }}</dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+
+      <div class="holder-section">
+        <h4>Titulaire du compte</h4>
+
+        @if (account.customer) {
+          <div class="holder-grid">
+            <div class="holder-avatar" aria-hidden="true">
+              {{ account.customer.name.slice(0, 2).toUpperCase() }}
+            </div>
+            <div>
+              <strong>{{ account.customer.name }}</strong>
+              <p>{{ account.customer.email || 'Email non disponible' }}</p>
+            </div>
+          </div>
+        } @else {
+          <p>Informations client indisponibles.</p>
+        }
+      </div>
     </div>
   }
 
@@ -166,16 +284,16 @@
         <input
           type="text"
           [(ngModel)]="searchTerm"
-          placeholder="Rechercher ID ou client..."
+          placeholder="Rechercher un compte..." aria-label="Rechercher un compte"
         />
 
-        <select [(ngModel)]="typeFilter">
+        <select [(ngModel)]="typeFilter" aria-label="Filtrer par type de compte">
           <option value="ALL">Tous les types</option>
           <option value="CURRENT_ACCOUNT">Courant</option>
           <option value="SAVING_ACCOUNT">Épargne</option>
         </select>
 
-        <button class="secondary-btn" (click)="loadAccounts()">
+        <button class="secondary-btn" (click)="loadAccounts()" [disabled]="loading || saving || detailsLoading">
           Actualiser
         </button>
       </div>
@@ -183,8 +301,8 @@
 
     @if (loading) {
       <p class="message">Chargement des comptes...</p>
-    } @else {
-      <div class="table-responsive">
+    } @else if (dataMatchesSession && (!error || accounts.length > 0)) {
+      <div class="table-responsive" tabindex="0" role="region" aria-label="Liste des comptes bancaires">
         <table>
           <thead>
             <tr>
@@ -231,13 +349,25 @@
                     <button
                       class="details-btn"
                       (click)="viewDetails(account)"
+                      [disabled]="detailsLoading || saving"
                     >
                       Détails
                     </button>
 
+                    @if (canDeposit) {
+                      <button type="button"
+                              class="deposit-btn"
+                              (click)="openDeposit(account)"
+                              [disabled]="depositSaving || depositLocked || detailsLoading || loading">
+                        + D&eacute;p&ocirc;t
+                      </button>
+                    }
+
+                    @if (canManage) {
                     <button
                       class="edit-btn"
                       (click)="openEditForm(account)"
+                      [disabled]="detailsLoading || saving"
                     >
                       Modifier
                     </button>
@@ -245,9 +375,11 @@
                     <button
                       class="delete-btn"
                       (click)="deleteAccount(account)"
+                      [disabled]="detailsLoading || saving"
                     >
                       Supprimer
                     </button>
+                    }
                   </div>
                 </td>
               </tr>
@@ -265,3 +397,6 @@
   </div>
 
 </section>
+} @else {
+  <div class="alert error" role="alert">Session indisponible. Veuillez vous reconnecter.</div>
+}

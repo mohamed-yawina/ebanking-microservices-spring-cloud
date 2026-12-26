@@ -17,7 +17,8 @@ public class BankAccount {
     @Id
     private String id;
 
-    private double balance;
+    @Column(precision = 60, scale = 30, nullable = false)
+    private java.math.BigDecimal balance;
 
     private LocalDate createdAt;
 

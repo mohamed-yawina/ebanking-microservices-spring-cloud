@@ -1,0 +1,174 @@
+/* ===== TECHNOLOGIES ET PARCOURS ===== */
+
+.technology-section {
+  padding-block: 85px;
+  background: #f4f7fb;
+}
+
+.technology-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.technology-grid article {
+  padding: 26px 15px;
+  background: white;
+  border: 1px solid #e0e7ef;
+  border-radius: 14px;
+  text-align: center;
+  transition: transform .3s, border-color .3s;
+}
+
+.technology-grid article:hover {
+  transform: translateY(-6px);
+  border-color: #c4a46c;
+}
+
+.technology-grid strong {
+  display: block;
+  font-size: 17px;
+  color: #142d50;
+}
+
+.technology-grid span {
+  display: block;
+  font-size: 11px;
+  color: #64748b;
+  margin-top: 8px;
+}
+
+.journey-section {
+  padding-block: 85px;
+  background: white;
+}
+
+.journey-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 25px;
+}
+
+.journey-grid article {
+  position: relative;
+  padding: 32px;
+  background: #f4f7fb;
+  border-radius: 18px;
+  border: 1px solid #e0e7ef;
+}
+
+.step-number {
+  display: block;
+  font-size: 48px;
+  font-weight: 700;
+  color: #a48650;
+  line-height: 1;
+}
+
+.journey-grid h3 {
+  font-size: 19px;
+  margin: 22px 0 10px;
+}
+
+.journey-grid p {
+  color: #64748b;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.final-cta {
+  padding-block: 90px;
+  background: radial-gradient(ellipse at center, #284b73, #0c203b);
+  color: white;
+  text-align: center;
+}
+
+.final-cta h2 {
+  font-size: clamp(28px, 4vw, 46px);
+  max-width: 850px;
+  margin: 20px auto;
+}
+
+.final-cta p {
+  color: #bdcce0;
+  margin-bottom: 30px;
+}
+
+.public-footer {
+  border-top: 1px solid #ffffff15;
+}
+
+.footer-content {
+  padding-block: 36px;
+}
+
+@media(max-width:1100px) {
+  .technology-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .ai-grid {
+    gap: 30px;
+  }
+}
+
+@media(max-width:900px) {
+  .services-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media(max-width:700px) {
+  .experience-grid, .ai-grid, .journey-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .technology-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .services, .experience-section, .ai-section,
+  .technology-section, .journey-section, .final-cta {
+    padding-block: 48px;
+  }
+
+  .hero {
+    min-height: auto;
+  }
+}
+
+@media(max-width:450px) {
+  .services-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .service-card {
+    padding: 24px;
+    min-height: auto;
+  }
+
+  .preview-messages {
+    padding: 16px;
+  }
+
+  .experience-card button {
+    width: 100%;
+  }
+
+  .technology-grid article {
+    padding: 20px 10px;
+  }
+
+  .technology-grid strong {
+    font-size: 14px;
+  }
+
+  .public-nav {
+    flex-wrap: wrap;
+    padding-block: 14px;
+  }
+
+  .hero-copy h1 {
+    overflow-wrap: anywhere;
+  }
+}

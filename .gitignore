@@ -65,3 +65,5 @@ logs/
 Thumbs.db
 # Docker backups
 *.yaml.backup
+*.tmp
+/ebanking-docker/.accounts-backup*.json

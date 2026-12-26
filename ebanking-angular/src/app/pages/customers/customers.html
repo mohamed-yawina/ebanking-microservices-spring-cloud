@@ -1,54 +1,106 @@
+@if (canManage) {
+<section class="customers-page bank-page">
 
-<section class="customers-page">
-
-  <div class="page-header">
+  <header class="bank-page-header">
     <div>
-      <h1>Customers Management</h1>
-      <p>Gestion des clients bancaires</p>
+      <span class="bank-eyebrow">ESPACE CONSEILLER</span>
+      <h1>Gestion des clients</h1>
+      <p>Consultez et gérez votre portefeuille de clients bancaires.</p>
     </div>
 
-    <button class="primary-btn" (click)="openAddForm()">
+    <button class="primary-btn"
+            (click)="openAddForm()"
+            [disabled]="loading || saving">
       + Ajouter un client
     </button>
-  </div>
+  </header>
 
   @if (success) {
-    <div class="alert success">{{ success }}</div>
+    <div class="alert success" role="status">{{ success }}</div>
   }
 
   @if (error) {
-    <div class="alert error">{{ error }}</div>
+    <div class="alert error" role="alert">{{ error }}</div>
   }
 
-  @if (showForm) {
-    <div class="form-card">
+  <section class="customer-overview">
 
-      <h3>
-        {{ editing ? 'Modifier le client' : 'Ajouter un client' }}
-      </h3>
+    <article class="portfolio-card">
+      <div class="overview-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <circle cx="9" cy="7" r="4"/>
+          <path d="M2 21v-3a7 7 0 0 1 14 0v3M17 4a4 4 0 0 1 0 8M22 21v-3a6 6 0 0 0-4-6"/>
+        </svg>
+      </div>
+      <span>PORTEFEUILLE CLIENTS</span>
+      <strong>{{ loading || error ? '—' : customers.length }}</strong>
+      <p>Clients enregistrés dans le système bancaire</p>
+    </article>
+
+    <article class="overview-card">
+      <div class="overview-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <circle cx="10" cy="10" r="7"/>
+          <path d="m15 15 6 6"/>
+        </svg>
+      </div>
+      <span>Résultats de recherche</span>
+      <strong>{{ loading || error ? '—' : filteredCustomers.length }}</strong>
+      <p>Clients correspondant à votre recherche</p>
+    </article>
+
+    <article class="overview-card">
+      <div class="overview-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <path d="M20 7v5h-5M4 17v-5h5"/>
+          <path d="M5 8a8 8 0 0 1 13-3l2 3M4 16l2 3a8 8 0 0 0 13-3"/>
+        </svg>
+      </div>
+      <span>Répertoire bancaire</span>
+      <strong class="directory-status">
+        {{ loading ? 'Chargement...' : error ? 'À vérifier' : 'Disponible' }}
+      </strong>
+      <button class="secondary-btn"
+              (click)="loadCustomers()"
+              [disabled]="loading || saving">
+        Actualiser la liste
+      </button>
+    </article>
+
+  </section>
+
+  @if (showForm) {
+    <article class="form-card">
+      <div class="form-heading">
+        <span class="bank-eyebrow">FICHE CLIENT</span>
+        <h2>{{ editing ? 'Modifier le client' : 'Ajouter un client' }}</h2>
+        <p>Renseignez les informations personnelles du client.</p>
+      </div>
 
       <form (ngSubmit)="saveCustomer()">
 
-        <div class="form-group">
-          <label>Nom complet</label>
-          <input
-            type="text"
-            name="name"
-            [(ngModel)]="formCustomer.name"
-            placeholder="Nom du client"
-            required
-          />
-        </div>
+        <div class="form-grid">
 
-        <div class="form-group">
-          <label>Adresse email</label>
-          <input
-            type="email"
-            name="email"
-            [(ngModel)]="formCustomer.email"
-            placeholder="email@example.com"
-            required
-          />
+          <div class="form-group">
+            <label for="customer-name">Nom complet</label>
+            <input id="customer-name"
+                   type="text"
+                   name="name"
+                   [(ngModel)]="formCustomer.name"
+                   placeholder="Nom du client"
+                   required/>
+          </div>
+
+          <div class="form-group">
+            <label for="customer-email">Adresse email</label>
+            <input id="customer-email"
+                   type="email"
+                   name="email"
+                   [(ngModel)]="formCustomer.email"
+                   placeholder="email@example.com"
+                   required/>
+          </div>
+
         </div>
 
         <div class="form-actions">
@@ -66,25 +118,40 @@
         </div>
 
       </form>
-    </div>
+    </article>
   }
 
-  <div class="table-card">
+  <article class="table-card">
 
     <div class="table-header">
-      <h3>Liste des clients ({{ filteredCustomers.length }})</h3>
+      <div>
+        <span class="bank-eyebrow">RÉPERTOIRE BANCAIRE</span>
+        <h3>Liste des clients ({{ filteredCustomers.length }})</h3>
+        <p>Consultez les informations de vos clients.</p>
+      </div>
 
-      <input
-        type="text"
-        [(ngModel)]="searchTerm"
-        placeholder="Rechercher un client..."
-      />
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="10" cy="10" r="7"/>
+          <path d="m15 15 6 6"/>
+        </svg>
+
+        <input type="text"
+               [(ngModel)]="searchTerm"
+               aria-label="Rechercher un client"
+               placeholder="Rechercher un client..."/>
+      </div>
     </div>
 
     @if (loading) {
-      <p class="message">Chargement des clients...</p>
-    } @else {
-      <div class="table-responsive">
+      <p class="message" role="status">Chargement des clients...</p>
+    } @else if (!error || customers.length > 0) {
+
+      <div class="table-responsive"
+           role="region"
+           aria-label="Liste des clients bancaires"
+           tabindex="0">
+
         <table>
           <thead>
             <tr>
@@ -98,17 +165,34 @@
           <tbody>
             @for (customer of filteredCustomers; track customer.id) {
               <tr>
-                <td>#{{ customer.id }}</td>
-                <td>{{ customer.name }}</td>
-                <td>{{ customer.email }}</td>
+                <td>
+                  <span class="customer-id">#{{ customer.id }}</span>
+                </td>
+
+                <td>
+                  <div class="customer-identity">
+                    <span class="customer-avatar" aria-hidden="true">
+                      {{ initials(customer.name) }}
+                    </span>
+                    <div>
+                      <strong>{{ customer.name }}</strong>
+                      <small>Client bancaire</small>
+                    </div>
+                  </div>
+                </td>
+
+                <td class="email-cell">{{ customer.email }}</td>
+
                 <td>
                   <div class="actions">
                     <button class="edit-btn"
+                            [disabled]="saving"
                             (click)="openEditForm(customer)">
                       Modifier
                     </button>
 
                     <button class="delete-btn"
+                            [disabled]="saving"
                             (click)="deleteCustomer(customer)">
                       Supprimer
                     </button>
@@ -124,9 +208,15 @@
             }
           </tbody>
         </table>
+
       </div>
     }
 
-  </div>
+  </article>
 
 </section>
+} @else {
+  <div class="alert error" role="alert">
+    Accès refusé ou session indisponible.
+  </div>
+}

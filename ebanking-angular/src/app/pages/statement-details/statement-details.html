@@ -1,0 +1,128 @@
+<section class="statements-page">
+
+  <a routerLink="/statements" class="back-link">
+    ← Retour à mes relevés
+  </a>
+
+  <header class="page-heading">
+    <div>
+      <span class="eyebrow">DOCUMENT BANCAIRE</span>
+      <h1>Détail du relevé</h1>
+      <p>Historique mensuel de vos opérations bancaires.</p>
+    </div>
+
+    @if (authorized && data) {
+      <button class="primary-btn" type="button"
+              (click)="download()" [disabled]="downloading">
+        {{ downloading ? 'Téléchargement...' : 'Télécharger PDF' }}
+      </button>
+    }
+  </header>
+
+  @if (!authorized) {
+    <div class="error-message" role="alert">
+      Accès non autorisé.
+    </div>
+  } @else {
+
+    @if (error) {
+      <div class="error-message" role="alert">{{ error }}</div>
+    }
+
+    @if (loading) {
+      <div class="state" role="status">
+        <span class="spinner" aria-hidden="true"></span>
+        Chargement du relevé...
+      </div>
+    } @else if (data; as details) {
+
+      <article class="statement-card">
+        <div class="statement-banner">
+          <span>RELEVÉ BANCAIRE MENSUEL</span>
+          <h2>{{ monthLabel(details.statement.statementMonth) }}</h2>
+          <p>Compte : {{ details.statement.accountId }}</p>
+          <small>Généré le {{ dateLabel(details.statement.generatedAt) }} UTC</small>
+        </div>
+
+        <div class="balance-grid">
+          <div class="balance">
+            <span>Solde initial</span>
+            <strong>{{ money(details.statement.openingBalance) }} MAD</strong>
+          </div>
+
+          <div class="balance positive">
+            <span>Total crédits</span>
+            <strong>+{{ money(details.statement.totalCredit) }} MAD</strong>
+          </div>
+
+          <div class="balance negative">
+            <span>Total débits</span>
+            <strong>-{{ money(details.statement.totalDebit) }} MAD</strong>
+          </div>
+
+          <div class="balance final-balance">
+            <span>Solde final</span>
+            <strong>{{ money(details.statement.closingBalance) }} MAD</strong>
+          </div>
+        </div>
+      </article>
+
+      <article class="statement-card operations-card">
+        <div class="operations-heading">
+          <h2>Historique des opérations</h2>
+          <span>{{ details.statement.operationCount }} opération(s)</span>
+        </div>
+
+        <div class="table-wrap" tabindex="0"
+             role="region" aria-label="Opérations bancaires">
+          <table>
+            <thead>
+              <tr>
+                <th>Date (UTC)</th>
+                <th>Type</th>
+                <th>Solde précédent</th>
+                <th>Débit</th>
+                <th>Crédit</th>
+                <th>Solde après opération</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              @for (op of details.operations; track op.operationId) {
+                <tr>
+                  <td>{{ dateLabel(op.bookedAt) }}</td>
+                  <td>
+                    <span class="operation-badge"
+                          [class.credit]="op.direction === 'CREDIT'"
+                          [class.debit]="op.direction === 'DEBIT'">
+                      {{ op.direction === 'CREDIT' ? 'Crédit' : 'Débit' }}
+                    </span>
+                  </td>
+                  <td>{{ money(op.previousBalance) }}</td>
+                  <td class="debit-text">
+                    {{ op.direction === 'DEBIT' ? money(op.amount) : '—' }}
+                  </td>
+                  <td class="credit-text">
+                    {{ op.direction === 'CREDIT' ? money(op.amount) : '—' }}
+                  </td>
+                  <td><strong>{{ money(op.resultingBalance) }}</strong></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <p class="currency-note">Tous les montants sont exprimés en MAD.</p>
+      </article>
+
+      <footer class="confidential">
+        Document confidentiel — E-Banking Digital Banking
+      </footer>
+
+    } @else if (error) {
+      <button class="secondary-btn" type="button" (click)="load()">
+        Réessayer
+      </button>
+    }
+  }
+</section>

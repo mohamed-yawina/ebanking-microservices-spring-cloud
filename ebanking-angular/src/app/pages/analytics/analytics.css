@@ -1,0 +1,396 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.analytics-page {
+  color: var(--primary);
+  max-width: 1500px;
+  margin: auto;
+}
+
+.page-header {
+  margin-bottom: 24px;
+}
+
+.primary-btn,
+.secondary-btn {
+  min-height: 44px;
+  padding: 11px 18px;
+  border-radius: 9px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .2s;
+}
+
+.primary-btn {
+  background: var(--primary);
+  border: 1px solid var(--primary);
+  color: white;
+}
+
+.primary-btn:hover {
+  background: var(--primary-light);
+}
+
+.secondary-btn {
+  background: white;
+  border: 1px solid var(--border);
+  color: var(--primary);
+}
+
+.secondary-btn:hover {
+  background: #f9f6ef;
+  border-color: var(--gold);
+}
+
+button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+.stream-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 24px;
+  background: linear-gradient(120deg,#0c203b,#284b73);
+  border-top: 3px solid var(--gold);
+  border-radius: 16px;
+  margin-bottom: 24px;
+  color: white;
+  box-shadow: var(--shadow-md);
+}
+
+.status-dot {
+  width: 11px;
+  height: 11px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #4ade80;
+  box-shadow: 0 0 0 5px rgba(74,222,128,.15);
+}
+
+.status-dot.inactive {
+  background: #cbd5e1;
+  box-shadow: none;
+}
+
+.stream-status strong {
+  font-size: 16px;
+}
+
+.stream-status p {
+  color: #dce6f4;
+  font-size: 12px;
+  margin: 6px 0 0;
+}
+
+.status-label {
+  margin-left: auto;
+  background: rgba(255,255,255,.12);
+  color: white;
+  border: 1px solid rgba(255,255,255,.18);
+  padding: 8px 14px;
+  border-radius: 20px;
+  font-size: 12px;
+}
+
+.filter-panel,
+.stat-card,
+.chart-panel,
+.source-info {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow-sm);
+  min-width: 0;
+}
+
+.filter-panel,
+.chart-panel {
+  padding: 26px;
+  margin-bottom: 24px;
+}
+
+.filter-heading h2,
+.chart-panel h2 {
+  font-size: 19px;
+  margin: 0 0 8px;
+}
+
+.filter-heading p,
+.chart-panel > p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.filter-grid {
+  display: grid;
+  grid-template-columns: minmax(0,2fr) repeat(2,minmax(0,1fr));
+  gap: 18px;
+  margin-top: 22px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.field label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.field input,
+.field select {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 11px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: #f8fafc;
+  color: var(--primary);
+  font: inherit;
+  font-size: 13px;
+}
+
+.filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.period-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 15px 18px;
+  border-left: 3px solid var(--gold);
+  background: #f5efe4;
+  border-radius: 8px;
+  margin-bottom: 20px;
+  font-size: 13px;
+}
+
+.period-info strong {
+  display: block;
+  margin-bottom: 5px;
+}
+
+.updated {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: 18px;
+  margin-bottom: 24px;
+}
+
+.stat-card {
+  padding: 22px;
+  border-top: 3px solid var(--gold);
+}
+
+.stat-card:nth-child(2) {
+  border-top-color: var(--success);
+}
+
+.stat-card:nth-child(3) {
+  border-top-color: var(--danger);
+}
+
+.stat-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+}
+
+.stat-icon svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.stat-icon.blue {
+  background: #f3ead9;
+  color: #85652f;
+}
+
+.stat-icon.green {
+  background: #e5f5ed;
+  color: var(--success);
+}
+
+.stat-icon.red {
+  background: #fceaea;
+  color: var(--danger);
+}
+
+.stat-card h3 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  margin: 18px 0 10px;
+}
+
+.stat-value {
+  font-size: clamp(20px,2vw,30px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.stat-value small {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.stat-card p {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 10px 0 0;
+}
+
+.positive {
+  color: var(--success);
+}
+
+.negative {
+  color: var(--danger);
+}
+
+.chart {
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+  padding: 30px 0 12px;
+}
+
+.chart-label {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+  font-size: 14px;
+}
+
+.bar-track {
+  height: 30px;
+  background: #edf1f6;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.bar {
+  height: 100%;
+  border-radius: 8px;
+  transition: width .4s ease;
+}
+
+.credit-bar {
+  background: linear-gradient(90deg,#126448,#27a879);
+}
+
+.debit-bar {
+  background: linear-gradient(90deg,#a93434,#d96a6a);
+}
+
+.source-info {
+  padding: 22px;
+  border-left: 4px solid var(--gold);
+}
+
+.source-info strong {
+  font-size: 14px;
+}
+
+.source-info p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  margin: 8px 0 0;
+}
+
+.empty-state {
+  padding: 36px 18px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.error {
+  padding: 16px;
+  background: #fff1f1;
+  border: 1px solid #fecaca;
+  border-radius: 10px;
+  color: #991b1b;
+  margin-bottom: 20px;
+  line-height: 1.6;
+}
+
+.error button {
+  margin-left: 10px;
+}
+
+@media (max-width: 1100px) {
+  .stats-grid,
+  .filter-grid {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+
+  .account-field {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 600px) {
+  .stats-grid,
+  .filter-grid {
+    grid-template-columns: minmax(0,1fr);
+  }
+
+  .filter-panel,
+  .chart-panel,
+  .stat-card,
+  .stream-status {
+    padding: 18px;
+  }
+
+  .status-label {
+    margin-left: 0;
+  }
+
+  .filter-actions button {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar,
+  button {
+    transition: none;
+  }
+}

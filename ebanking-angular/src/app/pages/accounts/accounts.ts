@@ -3,14 +3,20 @@ import {
   Component,
   OnInit,
   ChangeDetectorRef,
+  DestroyRef,
   inject
 } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
 import { DecimalPipe, DatePipe } from '@angular/common';
+import { forkJoin, map } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { CustomerService } from '../../services/customer';
 import { BankAccountService } from '../../services/bank-account';
+import { PersonalBankingService } from '../../services/personal-banking';
+import { apiErrorMessage } from '../../services/api-error';
+import { AuthService } from '../../auth/auth.service';
 
 import { Customer } from '../../models/customer';
 
@@ -26,13 +32,23 @@ import {
   standalone: true,
   imports: [FormsModule, DecimalPipe, DatePipe],
   templateUrl: './accounts.html',
-  styleUrl: './accounts.css'
+  styleUrls: ['./accounts.css', './accounts-deposit.css']
 })
 export class Accounts implements OnInit {
 
   private accountService = inject(BankAccountService);
   private customerService = inject(CustomerService);
   private cdr = inject(ChangeDetectorRef);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly personalBanking = inject(PersonalBankingService);
+  readonly auth = inject(AuthService);
+  private loadedSubject?: string;
+  private loadedAsAdvisor = false;
+  get dataMatchesSession(): boolean {
+    return this.auth.isAuthenticated() && !!this.loadedSubject && this.loadedSubject === this.auth.getSubject()
+      && this.loadedAsAdvisor === this.canManage;
+  }
+  get canManage(): boolean { return this.auth.getRoles().includes('ADVISOR'); }
 
   accounts: BankAccount[] = [];
   customers: Customer[] = [];
@@ -51,6 +67,7 @@ export class Accounts implements OnInit {
   editingAccountId = '';
 
   selectedAccount: BankAccountDetails | null = null;
+  get visibleSelectedAccount() { return this.dataMatchesSession ? this.selectedAccount : null; }
 
   formAccount: BankAccountPayload = {
     balance: 0,
@@ -58,9 +75,156 @@ export class Accounts implements OnInit {
     customerId: 0
   };
 
+  depositAccount: BankAccount | null = null;
+  depositAmount: number | null = null;
+  depositConfirmed = false;
+  depositSaving = false;
+  depositError = '';
+  private depositSubject?: string;
+  private pendingDeposit?: {
+    operationId: string;
+    direction: 'CREDIT';
+    amount: number;
+  };
+
+  get depositLocked(): boolean { return !!this.pendingDeposit; }
+
+  get canDeposit(): boolean {
+    return this.dataMatchesSession
+      && !this.canManage
+      && this.auth.getRoles().includes('CLIENT');
+  }
+
+  get depositSessionValid(): boolean {
+    return this.canDeposit
+      && !!this.depositSubject
+      && this.depositSubject === this.auth.getSubject();
+  }
+
+  get visibleDepositAccount(): BankAccount | null {
+    return this.depositSessionValid ? this.depositAccount : null;
+  }
+
+  get validDepositAmount(): boolean {
+    const amount = this.depositAmount;
+    return typeof amount === 'number'
+      && Number.isFinite(amount)
+      && amount > 0
+      && Number.isSafeInteger(Math.round(amount * 100))
+      && Math.abs(amount * 100 - Math.round(amount * 100)) < 0.000001;
+  }
+
+  openDeposit(account: BankAccount): void {
+    if (!this.canDeposit || this.loading || this.saving
+        || this.detailsLoading || this.depositSaving
+        || this.pendingDeposit) return;
+
+    const owned = this.accounts.find(a =>
+      a.id === account.id && a.customerId === this.customers[0]?.id
+    );
+
+    if (!owned) return;
+
+    this.depositAccount = owned;
+    this.depositSubject = this.auth.getSubject();
+    this.depositAmount = null;
+    this.depositConfirmed = false;
+    this.depositError = '';
+    this.error = '';
+    this.success = '';
+    this.selectedAccount = null;
+    this.cdr.markForCheck();
+  }
+
+  cancelDeposit(): void {
+    if (this.depositSaving || this.pendingDeposit) return;
+    this.depositAccount = null;
+    this.depositAmount = null;
+    this.depositConfirmed = false;
+    this.depositSubject = undefined;
+    this.depositError = '';
+  }
+
+  submitDeposit(): void {
+    if (!this.depositSessionValid || !this.depositAccount
+        || !this.validDepositAmount || !this.depositConfirmed
+        || this.depositSaving || this.loading || this.detailsLoading) return;
+
+    const accountId = this.depositAccount.id;
+    const subject = this.depositSubject;
+    const amount = Number(this.depositAmount);
+
+    if (!this.accounts.some(a =>
+      a.id === accountId && a.customerId === this.customers[0]?.id
+    )) return;
+
+    if (!this.pendingDeposit) {
+      this.pendingDeposit = {
+        operationId: crypto.randomUUID(),
+        direction: 'CREDIT',
+        amount
+      };
+    }
+
+    const request = this.pendingDeposit;
+
+    if (request.amount !== amount) return;
+
+    this.depositSaving = true;
+    this.depositError = '';
+    this.cdr.markForCheck();
+
+    this.accountService.deposit(accountId, request)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: result => {
+          this.depositSaving = false;
+
+          if (this.auth.getSubject() !== subject
+              || !this.depositSessionValid) {
+            this.pendingDeposit = undefined;
+            this.cancelDeposit();
+            this.cdr.markForCheck();
+            return;
+          }
+
+          if (result.operationId !== request.operationId
+              || result.direction !== 'CREDIT'
+              || result.amount !== request.amount) {
+            this.depositError = 'Resultat inattendu. Reessayez avec la meme reference.';
+            this.cdr.markForCheck();
+            return;
+          }
+
+          this.pendingDeposit = undefined;
+          this.cancelDeposit();
+          this.success = 'Depot effectue avec succes.';
+          this.loadAccounts();
+          this.cdr.markForCheck();
+        },
+        error: err => {
+          this.depositSaving = false;
+
+          if (this.auth.getSubject() !== subject
+              || !this.depositSessionValid) {
+            this.pendingDeposit = undefined;
+            this.cancelDeposit();
+            this.cdr.markForCheck();
+            return;
+          }
+
+
+
+          this.depositError = apiErrorMessage(
+            err, 'Depot non confirme. Reessayez avec la meme reference.'
+          );
+          this.cdr.markForCheck();
+        }
+      });
+  }
+
   ngOnInit(): void {
     this.loadAccounts();
-    this.loadCustomers();
   }
 
   get totalAccounts(): number {
@@ -87,6 +251,7 @@ export class Accounts implements OnInit {
   }
 
   get filteredAccounts(): BankAccount[] {
+    if (!this.dataMatchesSession) return [];
     const term = this.searchTerm.toLowerCase().trim();
 
     return this.accounts.filter(account => {
@@ -114,40 +279,43 @@ export class Accounts implements OnInit {
   }
 
   loadAccounts(): void {
+    if (this.loading || this.detailsLoading || this.depositSaving) return;
+    this.accounts = [];
+    this.customers = [];
+    this.selectedAccount = null;
     this.loading = true;
     this.error = '';
     this.cdr.markForCheck();
 
-    this.accountService.getAccounts().subscribe({
-      next: data => {
-        this.accounts = data;
+    if (!this.auth.isAuthenticated()) {
+      this.error = 'Session indisponible. Veuillez vous reconnecter.';
+      this.loading = false;
+      return;
+    }
+    const subject = this.auth.getSubject();
+    const advisor = this.canManage;
+    const overview = advisor ? forkJoin({
+      accounts: this.accountService.getAccounts(), customers: this.customerService.getCustomers()
+    }) : this.personalBanking.getOverview().pipe(map(({ profile, accounts }) => ({ customers: [profile], accounts })));
+    overview.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: ({ accounts, customers }) => {
+        this.loadedSubject = subject;
+        this.loadedAsAdvisor = advisor;
+        this.accounts = accounts;
+        this.customers = customers;
         this.loading = false;
         this.cdr.detectChanges();
       },
       error: err => {
-        console.error('Erreur comptes :', err);
-        this.error = 'Impossible de charger les comptes.';
+        this.error = apiErrorMessage(err, 'Impossible de charger les comptes.');
         this.loading = false;
-        this.cdr.detectChanges();
-      }
-    });
-  }
-
-  loadCustomers(): void {
-    this.customerService.getCustomers().subscribe({
-      next: data => {
-        this.customers = data;
-        this.cdr.detectChanges();
-      },
-      error: err => {
-        console.error('Erreur clients :', err);
-        this.error = 'Impossible de charger les clients.';
         this.cdr.detectChanges();
       }
     });
   }
 
   openAddForm(): void {
+    if (!this.canManage || this.loading || this.saving || this.detailsLoading) return;
     this.editing = false;
     this.editingAccountId = '';
     this.showForm = true;
@@ -163,6 +331,7 @@ export class Accounts implements OnInit {
   }
 
   openEditForm(account: BankAccount): void {
+    if (!this.canManage || this.loading || this.saving || this.detailsLoading) return;
     this.editing = true;
     this.editingAccountId = account.id;
     this.showForm = true;
@@ -182,6 +351,7 @@ export class Accounts implements OnInit {
   }
 
   saveAccount(): void {
+    if (!this.canManage || this.saving || this.loading || this.detailsLoading) return;
     if (
       !Number.isFinite(this.formAccount.balance) ||
       this.formAccount.balance < 0 ||
@@ -211,7 +381,7 @@ export class Accounts implements OnInit {
         )
       : this.accountService.addAccount(payload);
 
-    request.subscribe({
+    request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.saving = false;
         this.showForm = false;
@@ -224,8 +394,7 @@ export class Accounts implements OnInit {
         this.loadAccounts();
       },
       error: err => {
-        console.error('Erreur enregistrement :', err);
-        this.error = "Impossible d'enregistrer le compte.";
+        this.error = apiErrorMessage(err, "Impossible d'enregistrer le compte.");
         this.saving = false;
         this.cdr.detectChanges();
       }
@@ -233,20 +402,30 @@ export class Accounts implements OnInit {
   }
 
   viewDetails(account: BankAccount): void {
+    if (!this.dataMatchesSession || this.loading || this.detailsLoading || this.saving || this.depositSaving) return;
+    const owner = this.customers[0]?.id;
+    if (!this.canManage && (owner !== account.customerId
+        || !this.accounts.some(owned => owned.id === account.id && owned.customerId === owner))) {
+      this.error = 'Accès refusé.';
+      return;
+    }
     this.selectedAccount = null;
     this.detailsLoading = true;
     this.error = '';
     this.cdr.markForCheck();
 
-    this.accountService.getAccountDetails(account.id).subscribe({
+    this.accountService.getAccountDetails(account.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: data => {
-        this.selectedAccount = data;
+        if (this.canManage || (data.id === account.id && data.customerId === owner && (!data.customer || data.customer.id === owner))) {
+          this.selectedAccount = data;
+        } else {
+          this.error = 'Accès refusé.';
+        }
         this.detailsLoading = false;
         this.cdr.detectChanges();
       },
       error: err => {
-        console.error('Erreur détails :', err);
-        this.error = 'Impossible de charger les détails du compte.';
+        this.error = apiErrorMessage(err, 'Impossible de charger les détails du compte.');
         this.detailsLoading = false;
         this.cdr.detectChanges();
       }
@@ -258,23 +437,26 @@ export class Accounts implements OnInit {
   }
 
   deleteAccount(account: BankAccount): void {
+    if (!this.canManage || this.saving || this.loading || this.detailsLoading) return;
     if (!confirm(`Supprimer le compte ${account.id} ?`)) {
       return;
     }
 
     this.error = '';
     this.success = '';
+    this.saving = true;
 
-    this.accountService.deleteAccount(account.id).subscribe({
+    this.accountService.deleteAccount(account.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
+        this.saving = false;
         this.success = 'Compte supprimé avec succès.';
         this.selectedAccount = null;
         this.cdr.detectChanges();
         this.loadAccounts();
       },
       error: err => {
-        console.error('Erreur suppression :', err);
-        this.error = 'Impossible de supprimer le compte.';
+        this.saving = false;
+        this.error = apiErrorMessage(err, 'Impossible de supprimer le compte.');
         this.cdr.detectChanges();
       }
     });

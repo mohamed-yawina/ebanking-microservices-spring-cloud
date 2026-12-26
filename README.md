@@ -1,490 +1,280 @@
+# E-Banking V3 · Spring Cloud
 
-<div align="center">
+![Java](https://img.shields.io/badge/Java-17-102640) ![Spring Boot](https://img.shields.io/badge/Spring_Boot-4.1.3-102640) ![Angular](https://img.shields.io/badge/Angular-22-C9A34E) ![Keycloak](https://img.shields.io/badge/Keycloak-OIDC-102640) ![Kafka](https://img.shields.io/badge/Kafka-Streams-C9A34E) ![Docker](https://img.shields.io/badge/Docker-Compose-102640)
 
-# 🏦 E-Banking Microservices Platform
+A customer deposits money, an advisor follows the operation in Kafka Streams, and a monthly statement records the change in balance. This EMSI project connects those views of the same ledger across an Angular application and Spring Cloud services. Customers can also apply for credit through the web or a linked Telegram account.
 
-### Cloud-Native Banking Application with AI-Powered Assistance
+[![Customer dashboard with personal balances and banking shortcuts](docs/screenshots/customer-dashboard.png)](docs/screenshots/customer-dashboard.png)
 
-**Spring Boot · Spring Cloud · Angular 22 · Docker · Google Gemini · MCP**
+**Mohamed Yawina** · EMSI · Academic defense on 29 December 2026
 
-A full-stack banking management platform built with a distributed microservices architecture, combining modern backend technologies, a responsive web interface, and AI-powered integrations.
+[Features](#banking-workflows) · [Architecture](#system-architecture) · [Security](#security-architecture) · [APIs](#api-overview) · [Setup](#getting-started) · [Validation](#testing-and-quality-assurance) · [Gallery](#screenshots-gallery) · [Limitations](#known-limitations)
 
-[![Java](https://img.shields.io/badge/Java-17-ED8B00?logo=openjdk&logoColor=white)](https://www.java.com/)
-[![Spring Boot](https://img.shields.io/badge/Spring_Boot-4.1.2-6DB33F?logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
-[![Angular](https://img.shields.io/badge/Angular-22-DD0031?logo=angular&logoColor=white)](https://angular.dev/)
-[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](https://www.docker.com/)
-[![Spring Cloud](https://img.shields.io/badge/Spring-Cloud-6DB33F?logo=spring&logoColor=white)](https://spring.io/projects/spring-cloud)
-![Status](https://img.shields.io/badge/Status-Academic_Project-blue)
+## Banking workflows
 
-**[Overview](#-project-overview) · [Architecture](#-system-architecture) · [Features](#-key-features) · [Screenshots](#-application-screenshots) · [Installation](#-getting-started)**
+| Customer · CLIENT | Banking advisor · ADVISOR |
+| --- | --- |
+| View a personal profile, balances and account details | Manage customers and accounts, inspect operation history |
+| Confirm a deposit to an owned account | Review ledger entries and account analytics by date |
+| Apply for credit and follow a reference across channels | Filter applications, record decisions and review credit statistics |
+| Open monthly statements and download PDFs | Trigger statement generation |
+| Ask the assistant about accessible resources | Use banking tools within advisor permissions |
 
-</div>
+### Deposits and credit
 
----
+A deposit sends a positive `CREDIT` with an operation UUID. The ledger checks ownership and accepts up to two decimal places. If the network response is uncertain, retry the pending request in the same form. The UUID identifies the original operation. After a reload, check the balance and history before starting another deposit.
 
-## 📖 Project Overview
+Credit Service resolves the customer from the authenticated session. It assigns a reference, records the channel and opens a pending request. An advisor can accept or refuse it. The customer can inspect the outcome in their personal history.
 
-E-Banking Microservices Platform is an academic software engineering project designed to demonstrate the development of a distributed banking application using Spring Boot, Spring Cloud, and Angular.
+### AI assistant and Telegram
 
-The platform combines traditional banking operations with modern microservices concepts and AI-powered interactions.
+Spring AI connects the assistant to Gemini. A request-scoped MCP client carries the user's access token to banking tools. The tools call predefined Gateway routes and downstream services enforce access. [Transport and identity controls](docs/CHATBOT_MCP_SECURITY.md)
 
-### Project Objectives
+A signed-in customer can generate a single-use pairing code under Credits. Send `/lier` with the code to the configured bot within five minutes. Use `/credit`, enter the amount and term, then send the complete `/confirmer` command from the summary or `/annuler` to stop. Use `/statut` to review requests. The bot delegates this workflow through MCP to Credit Service using a dedicated machine identity and a signed message.
 
-- Design a modular and distributed banking application.
-- Implement independent microservices using Spring Boot.
-- Enable service discovery through Netflix Eureka.
-- Centralize application configuration using Spring Cloud Config.
-- Route API requests through Spring Cloud Gateway.
-- Develop an interactive Angular frontend.
-- Integrate an AI-powered banking assistant using Google Gemini.
-- Explore Model Context Protocol (MCP) integration.
-- Containerize the application using Docker Compose.
+### Analytics and statements
 
-> **Note:** This is an educational demonstration project, not a production banking system.
+Kafka Streams groups ledger events by account and day. The advisor dashboard queries totals over a date range. Spring Batch reads operations for a closed month, checks balance continuity and stores statements in PostgreSQL. Customers can download a PDF from the statement details page. [Kafka operating notes](docs/PHASE13_15_OPERATIONS.md)
 
----
+[See the Angular and Telegram credit sequences, Kafka pipeline and monthly batch job](docs/FINAL_VALIDATION_REPORT.md#workflow-verification-notes).
 
-## ✨ Key Features
+## System architecture
 
-### 👥 Customer Management
-
-- Retrieve customer information through REST APIs.
-- Display customer records in the Angular interface.
-- Integrate the frontend with the Customer microservice.
-
-### 💳 Bank Account Management
-
-- Access banking account information.
-- Display account records through the web application.
-- Connect banking operations to the dedicated E-Bank microservice.
-
-### 📊 Banking Dashboard
-
-- Centralized interface for banking information.
-- Navigation between customers, accounts, and other application features.
-- Angular-based user experience.
-
-### 🤖 AI-Powered Banking Assistant
-
-- Conversational assistant based on Google Gemini.
-- Dedicated AI Chatbot microservice.
-- AI interactions accessible through the banking application.
-- MCP integration for tool-based AI interactions.
-
-### 💬 Messaging Integrations
-
-The project also includes integrations involving:
-
-- Telegram Bot API
-- Discord through JDA
-
-These integrations depend on valid external credentials and their corresponding service configurations.
-
-### ☁️ Microservices Infrastructure
-
-- Service registration and discovery with Eureka.
-- API routing through Spring Cloud Gateway.
-- Centralized configuration through Spring Cloud Config.
-- OpenFeign and Spring Cloud LoadBalancer dependencies.
-- Resilience4J integration dependencies.
-- Docker Compose orchestration.
-
----
-
-## 🏗️ System Architecture
-
-The application follows a distributed microservices architecture.
-
-```text
-                         USER
-                          |
-                          v
-                  Angular Frontend
-                    (Port 4200)
-                          |
-                          v
-                 Spring Cloud Gateway
-                    (Port 8080)
-                          |
-          +---------------+----------------+
-          |               |                |
-          v               v                v
-   Customer Service   E-Bank Service   AI Chatbot
-      (8081)             (8082)          (8084)
-          |               |                |
-          v               v                +---- Google Gemini
-      H2 Database     H2 Database          |
-                                           +---- MCP Server (8085)
-                                           |
-                                           +---- Telegram / Discord
-
-
-              INFRASTRUCTURE SERVICES
-          +--------------------------------+
-          | Eureka Discovery  : 8761       |
-          | Spring Config     : 8888       |
-          | Docker Compose                 |
-          +--------------------------------+
+```mermaid
+flowchart LR
+  Web["Angular and Nginx"] -->|OIDC| KC[Keycloak]
+  Web -->|/api| GW[API Gateway]
+  GW --> Customers[Customer]
+  GW --> Ledger[Ebank]
+  GW --> Credit[Credit]
+  GW --> AI[AI Chatbot]
+  GW --> Analytics
+  GW --> Statements
+  AI --> Gemini
+  Telegram --> AI
+  AI --> MCP
+  MCP -->|Web tools| GW
+  MCP -->|Telegram delegate| Credit
+  Ledger -->|Feign| Customers
+  Credit -->|Feign| Customers
+  Statements -->|Feign| Customers
+  Statements -->|Internal REST| Ledger
+  Ledger --> Kafka --> Analytics
+  Credit --> CDB[(Credit DB)]
+  Statements --> SDB[(Statement DB)]
+  KC --> KDB[(Identity DB)]
+  Config[Config Server] --> Repo[Configuration files]
+  GW -->|Discovery| Eureka
 ```
 
-### Architecture Components
+### Technology stack and service ports
 
-**Frontend Layer**
+The Angular 22 client uses TypeScript, a navy and gold interface and Nginx in Compose. Java 17 services use Spring Boot, Spring Security, Spring Cloud, OpenFeign and Maven. Eureka supplies service locations to the Gateway. Config Server reads the mounted [configuration repository](ebanking-config-repo/).
 
-Angular 22 provides the web interface for interacting with the banking platform.
+| Compose service | Port | Responsibility |
+| --- | --- | --- |
+| angular | 4200 → 80 | SPA and API proxy |
+| gateway-service | 8080 | Route allowlist, JWT validation and role checks |
+| keycloak | 8180 → 8080 | OpenID Connect and realm roles |
+| discovery-service / config-service | 8761 / 8888 | Eureka registry and shared configuration |
+| customer-service / ebank-service | 8081 / 8082 | Profiles and ownership / accounts and ledger |
+| credit-service | 8083 internal | Credit applications, decisions and Telegram links |
+| ai-chatbot-service / mcp-server-service | 8084 / 8085 internal | Gemini, channels and authenticated tools |
+| analytics-service / kafka | 8086 / 9092 internal | Streams queries and event broker |
+| statement-service | 8087 internal | Monthly jobs, statement retrieval and PDFs |
+| keycloak-db / credit-db / statement-db | 5432 each, internal | Separate PostgreSQL 17 instances |
 
-**API Gateway Layer**
+### Repository structure and persistence
 
-Spring Cloud Gateway acts as the main entry point and routes requests to the corresponding microservices.
+The one-shot operations-topic container creates the Kafka topic. Each Java module contains its own `pom.xml`, sources and tests. [Angular](ebanking-angular/) contains role guards, pages and API clients. [Deployment](ebanking-docker/) contains Compose, database initialization and identity provisioning. [Tests](tests/scripts/) and [reports](docs/) capture end-to-end scenarios.
 
-**Business Services Layer**
+Customer uses **in-memory H2**. Restarting it clears its runtime data. Ebank uses file-backed H2 on `ebank-data`. PostgreSQL, Kafka and analytics state use named volumes. Preserve the existing Compose project and its volumes during demonstrations.
 
-Independent services handle customer management, banking operations, and AI interactions.
+## Security architecture
 
-**Infrastructure Layer**
-
-Eureka, Config Server, and Docker Compose support service discovery, centralized configuration, and container orchestration.
-
----
-
-## 🧩 Microservices
-
-| Microservice | Port | Responsibility |
-|---|---:|---|
-| Config Service | 8888 | Centralized configuration |
-| Discovery Service | 8761 | Eureka service registry |
-| Gateway Service | 8080 | API Gateway and routing |
-| Customer Service | 8081 | Customer management |
-| E-Bank Service | 8082 | Banking account operations |
-| AI Chatbot Service | 8084 | Gemini-powered assistant |
-| MCP Server Service | 8085 | MCP integration |
-| Angular Frontend | 4200 | Web application |
-
-### Gateway Routes
-
-The following routes are defined in the configuration repository:
-
-| Route | Destination |
-|---|---|
-| `/customers/**` | Customer Service |
-| `/accounts/**` | E-Bank Service |
-| `/chat/**` | AI Chatbot Service |
-
-Route definitions can be found in:
-
-`ebanking-config-repo/gateway-service.properties`
-
----
-
-## 🛠️ Technology Stack
-
-| Category | Technologies |
-|---|---|
-| Programming Languages | Java 17, TypeScript |
-| Backend | Spring Boot 4.1.2, Spring Web MVC |
-| Microservices | Spring Cloud, Eureka, OpenFeign |
-| API Gateway | Spring Cloud Gateway |
-| Configuration | Spring Cloud Config |
-| Resilience | Resilience4J, Spring Cloud LoadBalancer |
-| Persistence | Spring Data JPA, H2 Database |
-| Frontend | Angular 22, HTML, CSS |
-| Artificial Intelligence | Spring AI, Google Gemini |
-| AI Tool Integration | Model Context Protocol (MCP) |
-| Messaging | Telegram, Discord (JDA) |
-| DevOps | Docker, Docker Compose, Nginx |
-| Build & Version Control | Maven, npm, Git, GitHub |
-
----
-
-## 📸 Application Screenshots
-
-The following screenshots illustrate the banking interface and AI integration features.
-
-### 1. Banking Dashboard
-
-Main dashboard of the E-Banking application.
-
-![E-Banking Dashboard](docs/screenshots/Dashboard.png)
-
-### 2. Customer Management
-
-Interface for viewing customer information.
-
-![Customer Management](docs/screenshots/Customers.png)
-
-### 3. Bank Account Management
-
-Interface displaying banking account information.
-
-![Bank Account Management](docs/screenshots/Accounts.png)
-
-### 4. AI Banking Assistant
-
-The application includes an AI-powered conversational interface.
-
-![AI Chatbot](docs/screenshots/ChatAI.png)
-
-#### Additional AI Interactions
-
-![AI Chatbot Interaction 2](docs/screenshots/ChatAI2.png)
-
-![AI Chatbot Interaction 3](docs/screenshots/ChatAI3.png)
-
-![AI Chatbot Interaction 4](docs/screenshots/ChatAI4.png)
-
-### 5. Discord Integration
-
-Screenshot illustrating the Discord integration.
-
-![Discord Integration](docs/screenshots/Discord.png)
-
-### 6. Telegram Integration
-
-Screenshot illustrating the Telegram integration.
-
-![Telegram Integration](docs/screenshots/Telegram.png)
-
----
-
-## 📂 Project Structure
-
-```text
-ebanking-microservices-spring-cloud/
-|
-|-- ai-chatbot-service/
-|-- config-service/
-|-- customer-service/
-|-- discovery-service/
-|-- ebank-service/
-|-- gateway-service/
-|-- mcp-server-service/
-|
-|-- ebanking-angular/
-|   `-- Angular frontend
-|
-|-- ebanking-config-repo/
-|   `-- Centralized configuration
-|
-|-- ebanking-docker/
-|   |-- compose.yaml
-|   `-- .env.example
-|
-|-- docs/
-|   `-- screenshots/
-|       |-- Dashboard.png
-|       |-- Customers.png
-|       |-- Accounts.png
-|       |-- ChatAI.png
-|       |-- ChatAI2.png
-|       |-- ChatAI3.png
-|       |-- ChatAI4.png
-|       |-- Discord.png
-|       `-- Telegram.png
-|
-|-- .gitignore
-`-- README.md
+```mermaid
+sequenceDiagram
+    actor User
+    participant SPA as Angular
+    participant KC as Keycloak
+    participant GW as Gateway
+    participant API as Resource service
+    User->>SPA: Sign in
+    SPA->>KC: Authorization code request with S256 challenge
+    KC-->>SPA: Redirect with code and state
+    SPA->>KC: Code and PKCE verifier
+    KC-->>SPA: Tokens in memory
+    SPA->>GW: Bearer access token
+    GW->>GW: Check signature, issuer, audience, time and role
+    GW->>API: Forward allowed request with bearer
+    API->>API: Validate token and resource access
+    API-->>GW: Scoped result or refusal
+    GW-->>SPA: HTTP response
+    User->>SPA: Sign out
+    SPA->>KC: End session
 ```
 
----
+The realm is `ebanking-realm` and the API audience is `ebanking-api`. Route guards control navigation. Resource services enforce role and ownership checks using the authenticated subject. Missing or invalid credentials yield HTTP 401. Role violations yield 403 and some personal lookups use 404 to hide foreign records. [Keycloak setup](docs/KEYCLOAK_SETUP.md) · [Security regression evidence](docs/SECURITY_REGRESSION_REPORT.md)
 
-## 🚀 Getting Started
+## API overview
 
-### Prerequisites
+Paths below are relative to the Gateway on port 8080. The web application uses the `/api` proxy.
 
-Install the following tools:
+| API | Representative requests | Access |
+| --- | --- | --- |
+| Customers | `GET /customers/me`, `GET /customers` | Personal profile / advisor directory |
+| Accounts | `GET /accounts/customer/{id}`, `GET /accounts/{id}/details` | Owner or advisor |
+| Ledger | `POST /accounts/{id}/operations`, `GET /accounts/{id}/operations` | Owner credit or advisor operation / advisor history |
+| Credit | `POST /credits`, `GET /credits/me`, `GET /credits/{reference}` | Personal submission and history, scoped details |
+| Decisions | `PATCH /credits/{reference}/accept` or `/refuse` | Advisor |
+| Telegram | `POST` or `DELETE /credits/me/telegram` | Client pairing and revocation |
+| Assistant | `GET /chat?message=...` | Authenticated banking roles |
+| Analytics | `GET /analytics/accounts/{id}?from=YYYY-MM-DD&to=YYYY-MM-DD` | Advisor |
+| Statements | `GET /statements/me`, `GET /statements/{id}/pdf`, `POST /statements/generate` | Personal reads / advisor generation |
 
-- Git
-- Docker Desktop
-- Docker Compose
-- Java 17 and Maven for local backend development
-- Node.js and npm for frontend development
+## Getting started
 
-External API credentials are required for optional AI and messaging integrations.
+Use Docker Desktop with Linux containers, Compose v2, Git and Node.js 22+ for identity provisioning. Run the following PowerShell commands on a **fresh installation**.
 
-### Step 1 — Clone the Repository
-
-```bash
+```powershell
 git clone https://github.com/mohamed-yawina/ebanking-microservices-spring-cloud.git
-
-cd ebanking-microservices-spring-cloud
+Set-Location ebanking-microservices-spring-cloud
+Copy-Item ebanking-docker/.env.example ebanking-docker/.env
 ```
 
-### Step 2 — Configure Environment Variables
+### Environment configuration
 
-On Windows PowerShell:
+Edit the ignored `ebanking-docker/.env` locally. Replace the placeholders in the [environment template](ebanking-docker/.env.example). Compose checks required values even when starting a subset of services.
+
+| Group | Configuration |
+| --- | --- |
+| Identity | `KEYCLOAK_ADMIN`, `KEYCLOAK_ADMIN_PASSWORD`, `KEYCLOAK_DB_*` |
+| Business storage | `CREDIT_DB_*` and `STATEMENT_DB_*` including JDBC URLs, application credentials and bootstrap passwords |
+| External integrations | `GEMINI_API_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_ALLOWED_USER_ID`, `DISCORD_BOT_TOKEN` and Discord allowlists |
+| Machine identities | Provision the Telegram and statement clients below. Their scripts populate local secrets and service subjects. Keep the Telegram proof key local. |
+
+### Docker deployment
+
+Start the identity provider first. After provisioning the service clients, create test users using the [identity guide](docs/KEYCLOAK_SETUP.md). Set `CUSTOMER_KEYCLOAK_ASSOCIATIONS` in the local environment with semicolon-separated `customerId=subject` pairs from the [Customer configuration](ebanking-config-repo/customer-service.properties). Wait for realm discovery to succeed before running the provisioning scripts. Keep the local issuer at `localhost:8180`.
 
 ```powershell
-Copy-Item .\ebanking-docker\.env.example .\ebanking-docker\.env
+$composeArgs = @('--env-file','ebanking-docker/.env','-f','ebanking-docker/compose.yaml')
+docker compose @composeArgs config --quiet
+docker compose @composeArgs up -d keycloak-db keycloak
+Invoke-RestMethod http://localhost:8180/realms/ebanking-realm/.well-known/openid-configuration | Select-Object issuer
+node ebanking-docker/keycloak/provision-statement.cjs
+node ebanking-docker/keycloak/provision-telegram.cjs
+# Complete the user mapping described above before starting the remaining services.
+
+docker compose @composeArgs --parallel 1 build
+docker compose @composeArgs up -d
+docker compose @composeArgs ps
 ```
 
-On Linux/macOS:
+Open [Angular](http://localhost:4200) and check the [Eureka registry](http://localhost:8761). On a running demo, use `ps` for inspection and keep Customer running.
 
-```bash
-cp ebanking-docker/.env.example ebanking-docker/.env
-```
+## Testing and quality assurance
 
-Edit the `.env` file and configure the required environment variables.
-
-Depending on the integrations enabled, these may include:
-
-- Google Gemini API credentials
-- Telegram Bot credentials
-- Discord Bot credentials
-
-**Never commit API keys or sensitive credentials to GitHub.**
-
-### Step 3 — Validate Docker Compose
-
-```bash
-docker compose --env-file ebanking-docker/.env -f ebanking-docker/compose.yaml config
-```
-
-### Step 4 — Build and Start the Application
-
-```bash
-docker compose -f ebanking-docker/compose.yaml up --build -d
-```
-
-### Step 5 — Verify Running Containers
-
-```bash
-docker compose -f ebanking-docker/compose.yaml ps
-```
-
-### Step 6 — Access the Application
-
-| Application | URL |
-|---|---|
-| Angular Frontend | http://localhost:4200 |
-| API Gateway | http://localhost:8080 |
-| Eureka Dashboard | http://localhost:8761 |
-| Config Server | http://localhost:8888 |
-
-These URLs assume the documented Docker port mappings and a successful startup.
-
-### Step 7 — View Logs
-
-```bash
-docker compose -f ebanking-docker/compose.yaml logs --tail=100 gateway-service
-```
-
-### Step 8 — Stop the Application
-
-```bash
-docker compose -f ebanking-docker/compose.yaml down
-```
-
----
-
-## 🧪 Testing and Verification
-
-### Backend Tests
-
-From an individual microservice directory:
-
-```bash
-./mvnw test
-```
-
-On Windows:
+Run Maven wrappers one module at a time with JDK 17. Use a Node.js version compatible with the [Angular workspace](ebanking-angular/package.json).
 
 ```powershell
-.\mvnw.cmd test
-```
-
-### Angular Build
-
-```bash
-cd ebanking-angular
+Push-Location gateway-service
+.\mvnw.cmd "-Dtest=GatewayAuthorizationTest,GatewayJwtValidationTest" test
+Pop-Location
+Push-Location ebank-service
+.\mvnw.cmd "-Dtest=EbankAuthorizationTest" test
+Pop-Location
+Push-Location ebanking-angular
 npm ci
+npm test -- --watch=false --include=src/app/pages/banking-interfaces.spec.ts --include=src/app/auth/jwt.interceptor.spec.ts
 npm run build
+Pop-Location
 ```
 
-### Angular Tests
+### Validation results
 
-```bash
-npm test
-```
+| Evidence | Result |
+| --- | --- |
+| Local Maven XML inventory | 406 passed across 35 reports |
+| Targeted release checks | 161 backend and 142 Angular tests passed |
+| Angular production build | 403.97 kB initial bundle, 105.42 kB estimated transfer |
+| Running Compose stack | 16 healthy services, 8 Eureka registrations up |
+| Gateway probes | 10 anonymous and 10 invalid-token requests returned 401 |
 
-### Docker Verification
+The [final validation report](docs/FINAL_VALIDATION_REPORT.md) distinguishes historical campaigns, targeted reruns and implementation reviews.
 
-```bash
-docker compose -f ebanking-docker/compose.yaml ps
-```
+## Screenshots gallery
 
-These commands are provided for reproducibility. Passing results have not been independently verified as part of this documentation.
+Open any image to inspect the original PNG. The customer dashboard appears at the top of this page.
 
----
+### Sign-in and personal banking
 
-## 🔐 Configuration and Security
+[![Keycloak sign-in screen](docs/screenshots/login.png)](docs/screenshots/login.png)
 
-- Centralized configuration is maintained in `ebanking-config-repo/`.
-- Environment variables are used for optional external integrations.
-- Sensitive credentials must not be committed to Git.
-- Development databases use H2 in-memory storage.
-- Banking data should be considered temporary in the current demonstration setup.
+| Personal accounts | Account details and activity |
+|:---:|:---:|
+| [![Personal accounts](docs/screenshots/personal-accounts.png)](docs/screenshots/personal-accounts.png) | [![Account details and activity](docs/screenshots/account-details.png)](docs/screenshots/account-details.png) |
 
-### Production Considerations
+| Deposit confirmation | Personal profile |
+|:---:|:---:|
+| [![Deposit confirmation](docs/screenshots/bank-deposit.png)](docs/screenshots/bank-deposit.png) | [![Personal profile](docs/screenshots/personal-profile.png)](docs/screenshots/personal-profile.png) |
 
-Before any production deployment, the platform would require:
+| Profile details | New credit application |
+|:---:|:---:|
+| [![Profile details](docs/screenshots/personal-profile-details.png)](docs/screenshots/personal-profile-details.png) | [![New credit application](docs/screenshots/credit-request.png)](docs/screenshots/credit-request.png) |
 
-- Authentication and role-based authorization.
-- HTTPS and secure communication.
-- Persistent database infrastructure.
-- Centralized secrets management.
-- Security testing and dependency auditing.
-- Monitoring, logging, and observability.
-- Backup and recovery mechanisms.
+### Advisor workspace
 
----
+| Advisor dashboard | Advisor dashboard indicators |
+|:---:|:---:|
+| [![Advisor dashboard](docs/screenshots/advisor-dashboard.png)](docs/screenshots/advisor-dashboard.png) | [![Advisor dashboard indicators](docs/screenshots/advisor-dashboard-details.png)](docs/screenshots/advisor-dashboard-details.png) |
 
-## ⚠️ Project Status and Limitations
+| Customer directory | Bank account management |
+|:---:|:---:|
+| [![Customer directory](docs/screenshots/customer-management.png)](docs/screenshots/customer-management.png) | [![Bank account management](docs/screenshots/bank-accounts.png)](docs/screenshots/bank-accounts.png) |
 
-This repository is intended for academic learning and experimentation.
+| Advisor view of account activity | Credit review queue |
+|:---:|:---:|
+| [![Advisor view of account activity](docs/screenshots/advisor-account-details.png)](docs/screenshots/advisor-account-details.png) | [![Credit review queue](docs/screenshots/credit-management.png)](docs/screenshots/credit-management.png) |
 
-Important considerations:
+| Credit application details | Credit dashboard |
+|:---:|:---:|
+| [![Credit application details](docs/screenshots/credit-details.png)](docs/screenshots/credit-details.png) | [![Credit dashboard](docs/screenshots/credit-dashboard.png)](docs/screenshots/credit-dashboard.png) |
 
-1. **Persistence:** H2 in-memory databases do not provide durable banking data storage.
-2. **External integrations:** Gemini, Telegram, and Discord depend on valid credentials and service availability.
-3. **Docker networking:** Eureka URLs and other service addresses must resolve correctly inside Docker containers.
-4. **Dependency compatibility:** Spring Boot and Spring Cloud dependency versions should be checked across modules.
-5. **Runtime validation:** A complete end-to-end build and automated test report has not been established in this documentation.
-6. **Security:** The project is not suitable for real financial transactions without substantial security hardening.
+| Credit statistics | Banking analytics overview |
+|:---:|:---:|
+| [![Credit statistics](docs/screenshots/credit-dashboard-details.png)](docs/screenshots/credit-dashboard-details.png) | [![Banking analytics overview](docs/screenshots/banking-analytics-overview.png)](docs/screenshots/banking-analytics-overview.png) |
 
----
+[![Account analytics and operation totals](docs/screenshots/banking-analytics-details.png)](docs/screenshots/banking-analytics-details.png)
 
-## 🎓 Learning Outcomes
+### Assistant and Telegram
 
-This project provides practical experience with:
+| Banking assistant | Assistant response |
+|:---:|:---:|
+| [![Banking assistant](docs/screenshots/ai-assistant.png)](docs/screenshots/ai-assistant.png) | [![Assistant response](docs/screenshots/ai-response.png)](docs/screenshots/ai-response.png) |
 
-- Microservices architecture and distributed systems.
-- REST API design and integration.
-- Service discovery and centralized configuration.
-- API Gateway routing.
-- Inter-service communication.
-- Frontend/backend integration.
-- AI-assisted applications and MCP concepts.
-- Docker-based application orchestration.
-- Software engineering and Git version control.
+| Telegram pairing and credit prompt | Credit dialogue and confirmation instructions |
+|:---:|:---:|
+| [![Telegram pairing and credit prompt](docs/screenshots/telegram-conversation-1.png)](docs/screenshots/telegram-conversation-1.png) | [![Credit dialogue and confirmation instructions](docs/screenshots/telegram-conversation-2.png)](docs/screenshots/telegram-conversation-2.png) |
 
----
+| Credit status lookup | Telegram identity checks |
+|:---:|:---:|
+| [![Credit status lookup](docs/screenshots/telegram-conversation-3.png)](docs/screenshots/telegram-conversation-3.png) | [![Telegram identity checks](docs/screenshots/telegram-conversation-4.png)](docs/screenshots/telegram-conversation-4.png) |
 
-## 👨‍💻 Author
+### Statements
 
-**Mohamed Yawina**
+| Monthly statement list | Statement balances and entries |
+|:---:|:---:|
+| [![Monthly statement list](docs/screenshots/bank-statements.png)](docs/screenshots/bank-statements.png) | [![Statement balances and entries](docs/screenshots/statement-details.png)](docs/screenshots/statement-details.png) |
 
-Software Engineering Student — EMSI, Morocco
+[![Monthly statement PDF](docs/screenshots/statement-pdf.png)](docs/screenshots/statement-pdf.png)
 
-Interested in backend development, microservices, cloud technologies, and artificial intelligence.
+## Known limitations
 
-[GitHub](https://github.com/mohamed-yawina) · [LinkedIn](https://www.linkedin.com/in/mohamed-yawina/)
+- A page reload loses the in-memory retry identifier for an uncertain deposit.
+- The demonstration runs a single Kafka broker and one analytics instance.
+- The monthly schedule, interrupted job recovery and full Telegram cancellation flow still need live verification. External AI and messaging depend on provider credentials.
 
----
+## Author
 
-<div align="center">
-
-**Built with Spring Boot, Spring Cloud, Angular and AI technologies.**
-
-*Academic Project — E-Banking Microservices Platform*
-
-</div>
+**[Mohamed Yawina](https://github.com/mohamed-yawina)** · EMSI · Software Engineering · E-Banking V3

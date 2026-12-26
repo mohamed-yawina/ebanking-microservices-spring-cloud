@@ -1,11 +1,15 @@
+<div class="app-container"
+     [class.public-layout]="!auth.isAuthenticated()">
 
-<div class="app-container">
-
-  <app-sidebar></app-sidebar>
+  @if (auth.isAuthenticated()) {
+    <app-sidebar></app-sidebar>
+  }
 
   <div class="main-container">
 
-    <app-navbar></app-navbar>
+    @if (auth.isAuthenticated()) {
+      <app-navbar></app-navbar>
+    }
 
     <main class="content">
       <router-outlet></router-outlet>

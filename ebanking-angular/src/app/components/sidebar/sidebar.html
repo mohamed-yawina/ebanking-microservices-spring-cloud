@@ -1,24 +1,127 @@
-
 <aside class="sidebar">
+  <div class="brand">
+    <div class="brand-icon">
+      <svg viewBox="0 0 24 24" width="26" height="26"
+           fill="none" stroke="currentColor"
+           stroke-width="1.7" aria-hidden="true">
+        <path d="m3 9 9-6 9 6H3zM5 10v8m5-8v8m4-8v8m5-8v8M3 21h18M4 18h16"/>
+      </svg>
+    </div>
+    <div>
+      <h2>EBanking AI</h2>
+      <span class="brand-subtitle">DIGITAL BANKING</span>
+    </div>
+  </div>
 
-  <h2>EBanking AI</h2>
+  @if (auth.isAuthenticated() && (advisor || client)) {
+    <nav aria-label="Navigation bancaire">
 
-  <nav>
-    <a routerLink="/dashboard" routerLinkActive="active">
-      Dashboard
-    </a>
+      <span class="nav-label">
+        {{ advisor ? 'ESPACE CONSEILLER' : 'ESPACE CLIENT' }}
+      </span>
 
-    <a routerLink="/customers" routerLinkActive="active">
-      Customers
-    </a>
+      <a routerLink="/dashboard" routerLinkActive="active"
+         ariaCurrentWhenActive="page">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="3" width="7" height="7" rx="1"/>
+          <rect x="14" y="3" width="7" height="7" rx="1"/>
+          <rect x="3" y="14" width="7" height="7" rx="1"/>
+          <rect x="14" y="14" width="7" height="7" rx="1"/>
+        </svg>
+        <span>Tableau de bord</span>
+      </a>
 
-    <a routerLink="/accounts" routerLinkActive="active">
-      Accounts
-    </a>
+      @if (advisor) {
+        <a routerLink="/customers" routerLinkActive="active"
+           ariaCurrentWhenActive="page">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="9" cy="7" r="4"/>
+            <path d="M2 21v-3a7 7 0 0 1 14 0v3M17 3a4 4 0 0 1 0 8m2 3a6 6 0 0 1 3 7"/>
+          </svg>
+          <span>Gestion des clients</span>
+        </a>
+      }
 
-    <a routerLink="/chatbot" routerLinkActive="active">
-      AI Chatbot
-    </a>
-  </nav>
+      <a routerLink="/accounts" routerLinkActive="active"
+         ariaCurrentWhenActive="page">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="5" width="18" height="15" rx="2"/>
+          <path d="M3 10h18m-5 5h2"/>
+        </svg>
+        <span>{{ advisor ? 'Comptes bancaires' : 'Mes comptes' }}</span>
+      </a>
 
+      @if (client && !advisor) {
+        <a routerLink="/statements" routerLinkActive="active"
+           ariaCurrentWhenActive="page">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <path d="M14 2v6h6M8 13h8M8 17h5"/>
+          </svg>
+          <span>Mes relevés bancaires</span>
+        </a>
+      }
+
+      <a routerLink="/credits" routerLinkActive="active"
+         ariaCurrentWhenActive="page">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="16" rx="2"/>
+          <path d="M7 9h10M7 13h5m-5 4h3"/>
+        </svg>
+        <span>{{ advisor ? 'Demandes de crédit' : 'Mes demandes de crédit' }}</span>
+      </a>
+
+      @if (advisor) {
+        <span class="nav-label section-label">ANALYSE &amp; PILOTAGE</span>
+
+        <a routerLink="/analytics" routerLinkActive="active"
+           ariaCurrentWhenActive="page">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 3v18h18M7 15l5-5 4 3 5-7"/>
+          </svg>
+          <span>Analytics bancaire</span>
+        </a>
+
+        <a routerLink="/credit-statistics" routerLinkActive="active"
+           ariaCurrentWhenActive="page">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 21h18M6 17V9m6 8V3m6 14V7"/>
+          </svg>
+          <span>Dashboard Crédit</span>
+        </a>
+      }
+
+      <span class="nav-label section-label">SERVICES</span>
+
+      <a routerLink="/chatbot" routerLinkActive="active"
+         ariaCurrentWhenActive="page">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M21 11a9 9 0 0 1-9 9H3l2-5a9 9 0 1 1 16-4zM8 11h.01M12 11h.01M16 11h.01"/>
+        </svg>
+        <span>Assistant IA</span>
+      </a>
+
+      @if (client && !advisor) {
+        <a routerLink="/profile" routerLinkActive="active"
+           ariaCurrentWhenActive="page">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="7" r="4"/>
+            <path d="M4 21v-2a8 8 0 0 1 16 0v2"/>
+          </svg>
+          <span>Mon profil</span>
+        </a>
+      }
+    </nav>
+  }
+
+  <footer class="sidebar-footer">
+    <div class="secure-label">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="m12 2 9 4v6c0 5-9 10-9 10S3 17 3 12V6zM8 12l3 3 5-6"/>
+      </svg>
+      <span>Espace sécurisé</span>
+    </div>
+    <small>EBanking AI &copy; 2026</small>
+    <small>Projet académique EMSI</small>
+  </footer>
 </aside>

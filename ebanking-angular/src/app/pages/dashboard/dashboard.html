@@ -1,79 +1,716 @@
+<div class="dashboard bank-page">
 
-<div class="dashboard">
-
-  <div class="dashboard-header">
+  <header class="bank-page-header">
     <div>
-      <h1>Dashboard</h1>
-      <p>Vue générale de votre système bancaire</p>
+      <span class="bank-eyebrow">
+        {{ advisor ? 'ESPACE CONSEILLER' : 'ESPACE CLIENT' }}
+      </span>
+
+      @if (client && dataMatchesSession && profile) {
+        <h1>Bonjour, {{ profile.name }}</h1>
+      } @else {
+        <h1>Tableau de bord</h1>
+      }
+
+      <p>{{ advisor
+        ? 'Pilotez votre activité bancaire.'
+        : 'Bienvenue dans votre espace bancaire personnel.' }}</p>
     </div>
 
-    <button
-      class="refresh-btn"
-      (click)="refreshDashboard()"
-      [disabled]="loading"
-    >
+    <button type="button"
+            class="bank-btn bank-btn-secondary"
+            (click)="refreshDashboard()"
+            [disabled]="loading">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M20 7v5h-5M4 17v-5h5M5 9a8 8 0 0 1 13-4l2 7M4 12l2 7a8 8 0 0 0 13-4"/>
+      </svg>
       Actualiser
     </button>
-  </div>
+  </header>
 
   @if (loading) {
-    <div class="loading">
-      Chargement des données...
+    <div class="bank-card bank-empty" role="status">
+      Chargement de vos données...
     </div>
   }
 
   @if (error && !loading) {
-    <div class="error">
-      {{ error }}
-    </div>
+    <div class="bank-alert" role="alert">{{ error }}</div>
   }
 
-  @if (!loading && !error) {
+  @if (dataMatchesSession && !loading && !error) {
 
-    <div class="stats-grid">
+    @if (advisor) {
 
-      <div class="stat-card">
-        <div class="stat-icon">👥</div>
-        <h3>Total Clients</h3>
-        <div class="stat-value">
-          {{ totalCustomers }}
+      <section class="stats-grid bank-kpi-grid">
+
+        <article class="bank-kpi advisor-kpi">
+          <span class="advisor-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="9" cy="7" r="4"/>
+              <path d="M2 21v-3a7 7 0 0 1 14 0v3M17 4a4 4 0 0 1 0 8M22 21v-3a6 6 0 0 0-4-6"/>
+            </svg>
+          </span>
+          <span class="bank-kpi-label">Total Clients</span>
+          <strong class="bank-kpi-value">{{ totalCustomers }}</strong>
+          <small>Portefeuille clients</small>
+        </article>
+
+        <article class="bank-kpi advisor-kpi">
+          <span class="advisor-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="15" rx="2"/>
+              <path d="M3 10h18M15 15h3"/>
+            </svg>
+          </span>
+          <span class="bank-kpi-label">Comptes bancaires</span>
+          <strong class="bank-kpi-value">{{ totalAccounts }}</strong>
+          <small>{{ currentAccounts }} courants · {{ savingAccounts }} épargne</small>
+        </article>
+
+        <article class="bank-kpi advisor-kpi">
+          <span class="advisor-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m3 9 9-6 9 6H3zM5 10v8m5-8v8m4-8v8m5-8v8M3 21h18"/>
+            </svg>
+          </span>
+          <span class="bank-kpi-label">Solde global</span>
+          <strong class="bank-kpi-value">{{ money(totalBalance) }} MAD</strong>
+          <small>Ensemble des comptes</small>
+        </article>
+
+        <article class="bank-kpi advisor-kpi">
+          <span class="advisor-icon gold-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="4" y="3" width="16" height="18" rx="2"/>
+              <path d="M8 8h8M8 12h8M8 16h4"/>
+            </svg>
+          </span>
+          <span class="bank-kpi-label">Demandes du mois</span>
+          <strong class="bank-kpi-value">
+            {{ advisorStatistics?.total ?? '—' }}
+          </strong>
+          <small>{{ advisorPeriod }}</small>
+        </article>
+
+      </section>
+
+      <section class="advisor-section">
+
+        <div class="section-heading advisor-heading">
+          <div>
+            <span class="bank-eyebrow">PILOTAGE DES CRÉDITS</span>
+            <h2>Performance du mois</h2>
+            <p>{{ advisorPeriod }} · Période UTC</p>
+          </div>
+
+          <a routerLink="/credit-statistics"
+             class="bank-btn bank-btn-secondary">
+            Statistiques détaillées
+          </a>
         </div>
-      </div>
 
-      <div class="stat-card">
-        <div class="stat-icon">🏦</div>
-        <h3>Total Comptes</h3>
-        <div class="stat-value">
-          {{ totalAccounts }}
+        @if (advisorLoading) {
+
+          <div class="bank-card bank-empty" role="status">
+            Chargement des indicateurs...
+          </div>
+
+        } @else if (advisorError) {
+
+          <div class="bank-alert" role="alert">
+            <p>{{ advisorError }}</p>
+            <button type="button"
+                    class="bank-btn bank-btn-secondary"
+                    (click)="loadAdvisorStatistics()">
+              Réessayer
+            </button>
+          </div>
+
+        } @else if (advisorStatistics; as stats) {
+
+          <div class="advisor-status-grid">
+
+            <article class="bank-kpi status-pending">
+              <span class="bank-kpi-label">En attente</span>
+              <strong class="bank-kpi-value">{{ stats.pending }}</strong>
+              <small>Demandes à traiter</small>
+            </article>
+
+            <article class="bank-kpi status-accepted">
+              <span class="bank-kpi-label">Acceptées</span>
+              <strong class="bank-kpi-value bank-positive">
+                {{ stats.accepted }}
+              </strong>
+              <small>Décisions favorables</small>
+            </article>
+
+            <article class="bank-kpi status-refused">
+              <span class="bank-kpi-label">Refusées</span>
+              <strong class="bank-kpi-value bank-negative">
+                {{ stats.refused }}
+              </strong>
+              <small>Décisions défavorables</small>
+            </article>
+
+            <article class="bank-kpi status-duration">
+              <span class="bank-kpi-label">Délai moyen</span>
+              <strong class="bank-kpi-value">
+                {{ averageDecisionDuration }}
+              </strong>
+              <small>{{ stats.decisionSampleCount }} décision(s) mesurée(s)</small>
+            </article>
+
+          </div>
+
+          <div class="advisor-charts">
+
+            <article class="bank-card">
+              <h2>Répartition des demandes</h2>
+
+              <div class="donut-layout">
+
+                <div class="credit-donut"
+                     role="img"
+                     [attr.aria-label]="'Demandes : ' + stats.accepted + ' acceptées, ' + stats.pending + ' en attente, ' + stats.refused + ' refusées'">
+
+                  <svg viewBox="0 0 120 120" aria-hidden="true">
+
+                    <circle cx="60" cy="60" r="46"
+                            fill="none" stroke="#edf2f8"
+                            stroke-width="15"/>
+
+                    @if (stats.total > 0) {
+
+                      <circle cx="60" cy="60" r="46"
+                              pathLength="100"
+                              fill="none"
+                              stroke="#16805b"
+                              stroke-width="15"
+                              stroke-linecap="butt"
+                              [attr.stroke-dasharray]="(stats.accepted * 100 / stats.total) + ' 100'"
+                              transform="rotate(-90 60 60)"/>
+
+                      <circle cx="60" cy="60" r="46"
+                              pathLength="100"
+                              fill="none"
+                              stroke="#c4a46c"
+                              stroke-width="15"
+                              stroke-linecap="butt"
+                              [attr.stroke-dasharray]="(stats.pending * 100 / stats.total) + ' 100'"
+                              [attr.stroke-dashoffset]="-(stats.accepted * 100 / stats.total)"
+                              transform="rotate(-90 60 60)"/>
+
+                      <circle cx="60" cy="60" r="46"
+                              pathLength="100"
+                              fill="none"
+                              stroke="#b64545"
+                              stroke-width="15"
+                              stroke-linecap="butt"
+                              [attr.stroke-dasharray]="(stats.refused * 100 / stats.total) + ' 100'"
+                              [attr.stroke-dashoffset]="-((stats.accepted + stats.pending) * 100 / stats.total)"
+                              transform="rotate(-90 60 60)"/>
+
+                    }
+
+                  </svg>
+
+                  <div class="donut-center">
+                    <strong>{{ stats.total }}</strong>
+                    <small>Demandes</small>
+                  </div>
+
+                </div>
+
+                <div class="chart-legend">
+
+                  <div>
+                    <span class="legend-dot accepted-dot"></span>
+                    <span>Acceptées</span>
+                    <strong>{{ stats.accepted }}</strong>
+                  </div>
+
+                  <div>
+                    <span class="legend-dot pending-dot"></span>
+                    <span>En attente</span>
+                    <strong>{{ stats.pending }}</strong>
+                  </div>
+
+                  <div>
+                    <span class="legend-dot refused-dot"></span>
+                    <span>Refusées</span>
+                    <strong>{{ stats.refused }}</strong>
+                  </div>
+
+                </div>
+
+              </div>
+
+            </article>
+
+            <article class="bank-card">
+              <h2>Canaux de soumission</h2>
+
+              <div class="channel-item">
+                <div class="channel-label">
+                  <strong>Application web</strong>
+                  <span>{{ creditPercentage(stats.angular) }} %</span>
+                </div>
+
+                <div class="channel-track">
+                  <div class="channel-fill web-fill"
+                       [style.width.%]="creditPercentage(stats.angular)">
+                  </div>
+                </div>
+
+                <small>{{ stats.angular }} demande(s)</small>
+              </div>
+
+              <div class="channel-item">
+                <div class="channel-label">
+                  <strong>Telegram</strong>
+                  <span>{{ creditPercentage(stats.telegram) }} %</span>
+                </div>
+
+                <div class="channel-track">
+                  <div class="channel-fill telegram-fill"
+                       [style.width.%]="creditPercentage(stats.telegram)">
+                  </div>
+                </div>
+
+                <small>{{ stats.telegram }} demande(s)</small>
+              </div>
+
+            </article>
+
+          </div>
+
+          <article class="bank-card recent-credits">
+
+            <div class="section-heading advisor-heading">
+              <div>
+                <h2>Dernières demandes de crédit</h2>
+                <p>Toutes périodes confondues</p>
+              </div>
+
+              <a routerLink="/credits" class="text-link">
+                Voir toutes les demandes
+              </a>
+            </div>
+
+            @if (recentCredits.length > 0) {
+
+              <div class="advisor-table-wrapper">
+
+                <table class="advisor-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Référence</th>
+                      <th scope="col">Montant</th>
+                      <th scope="col">Durée</th>
+                      <th scope="col">Canal</th>
+                      <th scope="col">Date</th>
+                      <th scope="col">Statut</th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    @for (credit of recentCredits; track credit.id) {
+                      <tr>
+                        <td>
+                          <span [title]="credit.reference">
+                            {{ credit.reference.slice(0, 11) }}...
+                          </span>
+                        </td>
+                        <td class="credit-amount">
+                          {{ money(credit.amount) }} MAD
+                        </td>
+                        <td>{{ credit.durationMonths }} mois</td>
+                        <td>{{ creditChannelLabel(credit.channel) }}</td>
+                        <td>{{ dateLabel(credit.submittedAt) }}</td>
+                        <td>
+                          <span class="credit-status"
+                                [class.pending-badge]="credit.status === 'PENDING'"
+                                [class.accepted-badge]="credit.status === 'ACCEPTED'"
+                                [class.refused-badge]="credit.status === 'REFUSED'">
+                            {{ creditStatusLabel(credit.status) }}
+                          </span>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+
+              </div>
+
+            } @else {
+              <div class="bank-empty">
+                Aucune demande de crédit disponible.
+              </div>
+            }
+
+          </article>
+
+        }
+
+      </section>
+
+      <section class="quick-section">
+        <h2>Accès rapides</h2>
+
+        <div class="quick-grid">
+
+          <a routerLink="/customers" class="quick-action">
+            <span class="quick-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="7" r="4"/>
+                <path d="M4 21v-3a8 8 0 0 1 16 0v3"/>
+              </svg>
+            </span>
+            <strong>Gestion des clients</strong>
+            <small>Portefeuille clients</small>
+          </a>
+
+          <a routerLink="/accounts" class="quick-action">
+            <span class="quick-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="15" rx="2"/>
+                <path d="M3 10h18"/>
+              </svg>
+            </span>
+            <strong>Comptes bancaires</strong>
+            <small>Gestion des comptes</small>
+          </a>
+
+          <a routerLink="/credits" class="quick-action">
+            <span class="quick-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="4" y="3" width="16" height="18" rx="2"/>
+                <path d="M8 8h8M8 12h8M8 16h4"/>
+              </svg>
+            </span>
+            <strong>Demandes de crédit</strong>
+            <small>Traiter les demandes</small>
+          </a>
+
+          <a routerLink="/analytics" class="quick-action">
+            <span class="quick-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 3v18h18M7 17v-5m5 5V8m5 9V4"/>
+              </svg>
+            </span>
+            <strong>Analytics bancaire</strong>
+            <small>Analyser les opérations</small>
+          </a>
+
         </div>
-      </div>
+      </section>
 
-      <div class="stat-card">
-        <div class="stat-icon">💰</div>
-        <h3>Solde Total</h3>
-        <div class="stat-value">
-          {{ totalBalance | number:'1.2-2' }} MAD
+    } @else if (client) {
+
+      <section class="client-overview">
+
+        @if (selectedAccount; as account) {
+
+          <article class="balance-card">
+
+            <div class="balance-header">
+              <div>
+                <span class="balance-label">SOLDE DU COMPTE</span>
+                <div class="balance-amount">
+                  {{ money(account.balance) }}
+                  <small>MAD</small>
+                </div>
+              </div>
+
+              <svg class="bank-symbol" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m3 9 9-6 9 6H3zM5 10v8m5-8v8m4-8v8m5-8v8M3 21h18"/>
+              </svg>
+            </div>
+
+            <div class="balance-footer">
+              <div class="account-selector">
+                <label for="dashboard-account">Compte sélectionné</label>
+
+                <select id="dashboard-account"
+                        [ngModel]="selectedAccountId"
+                        (ngModelChange)="selectAccount($event)">
+                  @for (item of accounts; track item.id) {
+                    <option [value]="item.id">
+                      {{ accountLabel(item) }}
+                    </option>
+                  }
+                </select>
+              </div>
+
+              <svg class="card-symbol" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="2" y="5" width="20" height="14" rx="3"/>
+                <path d="M2 10h20M6 15h4"/>
+              </svg>
+            </div>
+
+          </article>
+
+        } @else {
+          <article class="bank-card bank-empty">
+            Aucun compte bancaire associé.
+          </article>
+        }
+
+        <article class="bank-card account-summary">
+          <span class="bank-eyebrow">VOTRE PATRIMOINE</span>
+          <h2>Vue globale</h2>
+
+          <span class="bank-kpi-label">Solde total des comptes</span>
+          <strong class="summary-balance">
+            {{ money(totalBalance) }} MAD
+          </strong>
+
+          <div class="summary-counts">
+            <div>
+              <strong>{{ currentAccounts }}</strong>
+              <span>Courants</span>
+            </div>
+            <div>
+              <strong>{{ savingAccounts }}</strong>
+              <span>Épargne</span>
+            </div>
+            <div>
+              <strong>{{ totalAccounts }}</strong>
+              <span>Total</span>
+            </div>
+          </div>
+
+          <a routerLink="/accounts" class="text-link">
+            Consulter mes comptes
+          </a>
+        </article>
+
+      </section>
+
+      <section class="quick-section">
+        <h2>Accès rapides</h2>
+
+        <div class="quick-grid">
+
+          <a routerLink="/accounts" class="quick-action">
+            <span class="quick-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="15" rx="2"/>
+                <path d="M3 10h18m-5 5h2"/>
+              </svg>
+            </span>
+            <strong>Mes comptes</strong>
+            <small>Consulter mes soldes</small>
+          </a>
+
+          <a routerLink="/credits" class="quick-action">
+            <span class="quick-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="4" y="3" width="16" height="18" rx="2"/>
+                <path d="M8 8h8M8 12h8M8 16h4"/>
+              </svg>
+            </span>
+            <strong>Mes crédits</strong>
+            <small>Demandes et suivi</small>
+          </a>
+
+          <a routerLink="/statements" class="quick-action">
+            <span class="quick-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5"/>
+              </svg>
+            </span>
+            <strong>Mes relevés</strong>
+            <small>Consulter mes documents</small>
+          </a>
+
+          <a routerLink="/chatbot" class="quick-action">
+            <span class="quick-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M21 11a9 9 0 0 1-9 9H3l2-5a9 9 0 1 1 16-4zM8 11h.01M12 11h.01M16 11h.01"/>
+              </svg>
+            </span>
+            <strong>Assistant IA</strong>
+            <small>Votre aide bancaire</small>
+          </a>
+
         </div>
-      </div>
+      </section>
 
-      <div class="stat-card">
-        <div class="stat-icon">💳</div>
-        <h3>Comptes Courants</h3>
-        <div class="stat-value">
-          {{ currentAccounts }}
-        </div>
-      </div>
+      @if (selectedAccount) {
 
-      <div class="stat-card">
-        <div class="stat-icon">💵</div>
-        <h3>Comptes Épargne</h3>
-        <div class="stat-value">
-          {{ savingAccounts }}
-        </div>
-      </div>
+        <section class="statement-section">
 
+          @if (statementsLoading) {
+            <div class="bank-card bank-empty" role="status">
+              Chargement du dernier relevé...
+            </div>
+
+          } @else if (statementError) {
+            <div class="bank-alert" role="alert">
+              <p>{{ statementError }}</p>
+              <button type="button"
+                      class="bank-btn bank-btn-secondary"
+                      (click)="loadStatements()">
+                Réessayer
+              </button>
+            </div>
+
+          } @else if (latestStatement; as statement) {
+
+            <div class="movement-grid">
+
+              <article class="bank-kpi movement-card">
+                <span class="movement-icon credit-icon">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M18 6 6 18M6 8v10h10"/>
+                  </svg>
+                </span>
+                <span class="bank-kpi-label">Crédits du relevé</span>
+                <strong class="bank-kpi-value bank-positive">
+                  +{{ money(statement.totalCredit) }} MAD
+                </strong>
+                <small>{{ monthLabel(statement.statementMonth) }}</small>
+              </article>
+
+              <article class="bank-kpi movement-card">
+                <span class="movement-icon debit-icon">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M6 18 18 6M8 6h10v10"/>
+                  </svg>
+                </span>
+                <span class="bank-kpi-label">Débits du relevé</span>
+                <strong class="bank-kpi-value bank-negative">
+                  -{{ money(statement.totalDebit) }} MAD
+                </strong>
+                <small>{{ monthLabel(statement.statementMonth) }}</small>
+              </article>
+
+            </div>
+
+            <div class="details-grid">
+
+              <article class="bank-card operations-card">
+                <div class="section-heading">
+                  <div>
+                    <h2>Dernières opérations</h2>
+                    <p>Extrait du relevé de {{ monthLabel(statement.statementMonth) }}</p>
+                  </div>
+                </div>
+
+                @for (operation of recentOperations; track operation.operationId) {
+
+                  <div class="operation-row">
+
+                    <span class="movement-icon"
+                          [class.credit-icon]="operation.direction === 'CREDIT'"
+                          [class.debit-icon]="operation.direction === 'DEBIT'">
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        @if (operation.direction === 'CREDIT') {
+                          <path d="M18 6 6 18M6 8v10h10"/>
+                        } @else {
+                          <path d="M6 18 18 6M8 6h10v10"/>
+                        }
+                      </svg>
+                    </span>
+
+                    <div class="operation-info">
+                      <strong>{{ operation.direction === 'CREDIT' ? 'Crédit' : 'Débit' }}</strong>
+                      <small>{{ dateLabel(operation.bookedAt) }}</small>
+                    </div>
+
+                    <strong class="operation-amount"
+                            [class.bank-positive]="operation.direction === 'CREDIT'"
+                            [class.bank-negative]="operation.direction === 'DEBIT'">
+                      {{ operation.direction === 'CREDIT' ? '+' : '-' }}{{ money(operation.amount) }} MAD
+                    </strong>
+
+                  </div>
+
+                } @empty {
+                  <p class="bank-empty">Aucune opération disponible.</p>
+                }
+
+                <a [routerLink]="['/statements', statement.id]"
+                   class="text-link">
+                  Voir toutes les opérations du relevé
+                </a>
+
+              </article>
+
+              <article class="bank-card latest-statement">
+                <span class="bank-eyebrow">DOCUMENT BANCAIRE</span>
+                <h2>Dernier relevé</h2>
+
+                <div class="document-icon">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5"/>
+                  </svg>
+                </div>
+
+                <strong class="statement-month">
+                  {{ monthLabel(statement.statementMonth) }}
+                </strong>
+
+                <p>{{ statement.operationCount }} opération(s)</p>
+
+                <div class="closing-balance">
+                  <small>Solde de clôture du relevé</small>
+                  <strong>{{ money(statement.closingBalance) }} MAD</strong>
+                </div>
+
+                <a [routerLink]="['/statements', statement.id]"
+                   class="bank-btn bank-btn-primary">
+                  Consulter le relevé
+                </a>
+
+                <button type="button"
+                        class="bank-btn bank-btn-gold pdf-download"
+                        (click)="downloadLatestStatement()"
+                        [disabled]="downloadingPdf">
+
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>
+                  </svg>
+
+                  {{ downloadingPdf
+                    ? 'Téléchargement...'
+                    : 'Télécharger le PDF' }}
+
+                </button>
+
+                @if (downloadError) {
+                  <div class="bank-alert" role="alert">
+                    {{ downloadError }}
+                  </div>
+                }
+
+                <a routerLink="/statements"
+                   class="bank-btn bank-btn-secondary">
+                  Tous mes relevés
+                </a>
+
+              </article>
+
+            </div>
+
+          } @else {
+            <article class="bank-card bank-empty">
+              Aucun relevé disponible pour ce compte.
+            </article>
+          }
+
+        </section>
+
+      }
+
+    }
+
+  } @else if (!loading && !error) {
+    <div class="bank-alert" role="alert">
+      Session modifiée ou indisponible. Veuillez actualiser la page.
     </div>
-
   }
 
 </div>

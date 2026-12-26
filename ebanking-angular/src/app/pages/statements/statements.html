@@ -1,0 +1,147 @@
+<section class="statements-page">
+  <header class="page-heading">
+    <div>
+      <span class="eyebrow">ESPACE CLIENT</span>
+      <h1>Mes relevés bancaires</h1>
+      <p>Consultez et téléchargez vos relevés mensuels en toute sécurité.</p>
+    </div>
+
+    <button type="button" class="secondary-btn"
+            (click)="load()" [disabled]="loading">
+      Actualiser
+    </button>
+  </header>
+
+  @if (authorized) {
+    @if (error) {
+      <div class="error-message" role="alert">{{ error }}</div>
+    }
+
+    @if (loading) {
+      <div class="state" role="status">
+        <span class="spinner" aria-hidden="true"></span>
+        Chargement de vos relevés...
+      </div>
+    } @else {
+      <div class="filters">
+        <label>
+          Compte bancaire
+          <select [(ngModel)]="accountFilter">
+            <option value="">Tous mes comptes</option>
+            @for (account of accounts; track account) {
+              <option [value]="account">
+                {{ accountLabel(account) }}
+              </option>
+            }
+          </select>
+        </label>
+
+        <label>
+          Année
+          <select [(ngModel)]="yearFilter">
+            <option value="">Toutes les années</option>
+            @for (year of years; track year) {
+              <option [value]="year">{{ year }}</option>
+            }
+          </select>
+        </label>
+
+        <button type="button" class="secondary-btn"
+                (click)="resetFilters()">
+          Réinitialiser
+        </button>
+
+        <span class="result-count" aria-live="polite">
+          {{ filteredStatements.length }} relevé(s)
+        </span>
+      </div>
+
+      @if (!filteredStatements.length && !error) {
+        <div class="state empty-state">
+          <svg width="48" height="48" viewBox="0 0 24 24"
+               fill="none" stroke="currentColor"
+               stroke-width="1.4" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <path d="M14 2v6h6M8 13h8M8 17h5"/>
+          </svg>
+          <h2>Aucun relevé disponible</h2>
+          <p>Aucun relevé ne correspond à votre sélection.</p>
+        </div>
+      }
+
+      <div class="statement-list">
+        @for (item of filteredStatements; track item.id) {
+          <article class="statement-card">
+            <div class="card-heading">
+              <div class="document-icon">
+                <svg width="26" height="26" viewBox="0 0 24 24"
+                     fill="none" stroke="currentColor"
+                     stroke-width="1.6" aria-hidden="true">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                  <path d="M14 2v6h6M8 13h8M8 17h5"/>
+                </svg>
+              </div>
+
+              <div class="card-title">
+                <h2>{{ monthLabel(item.statementMonth) }}</h2>
+                <p>{{ accountLabel(item.accountId) }}</p>
+              </div>
+
+              <span class="available">Disponible</span>
+            </div>
+
+            <div class="balance-grid">
+              <div class="balance">
+                <span>Solde initial</span>
+                <strong>{{ money(item.openingBalance) }} <small>MAD</small></strong>
+              </div>
+
+              <div class="balance positive">
+                <span>Total crédits</span>
+                <strong>+{{ money(item.totalCredit) }} <small>MAD</small></strong>
+              </div>
+
+              <div class="balance negative">
+                <span>Total débits</span>
+                <strong>-{{ money(item.totalDebit) }} <small>MAD</small></strong>
+              </div>
+
+              <div class="balance final-balance">
+                <span>Solde final</span>
+                <strong>{{ money(item.closingBalance) }} <small>MAD</small></strong>
+              </div>
+            </div>
+
+            <footer class="card-footer">
+              <span>{{ item.operationCount }} opération(s) bancaire(s)</span>
+
+              <div class="actions">
+                <a class="secondary-btn"
+                   [routerLink]="['/statements', item.id]">
+                  Voir le détail
+                </a>
+
+                <button type="button" class="primary-btn"
+                        [disabled]="downloadingId !== null"
+                        (click)="download(item)">
+                  <svg width="17" height="17" viewBox="0 0 24 24"
+                       fill="none" stroke="currentColor"
+                       stroke-width="2" aria-hidden="true">
+                    <path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>
+                  </svg>
+                  {{ downloadingId === item.id
+                    ? 'Téléchargement...'
+                    : 'Télécharger PDF' }}
+                </button>
+              </div>
+            </footer>
+          </article>
+        }
+      </div>
+    }
+  } @else {
+    <div class="error-message" role="alert">
+      Vous ne disposez pas des autorisations nécessaires.
+    </div>
+  }
+</section>

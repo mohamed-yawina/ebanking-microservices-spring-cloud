@@ -1,0 +1,300 @@
+/* ===== PREMIUM ADVISOR DASHBOARD ===== */
+
+.advisor-kpi {
+  min-width: 0;
+}
+
+.advisor-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--primary);
+  background: #edf2f8;
+  border-radius: 12px;
+}
+
+.gold-icon {
+  color: #85652f;
+  background: #f7f0e3;
+}
+
+.advisor-kpi small,
+.advisor-status-grid small,
+.channel-item small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.advisor-section {
+  margin-top: 28px;
+}
+
+.advisor-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.advisor-heading h2 {
+  margin: 5px 0;
+  font-size: 20px;
+}
+
+.advisor-heading p {
+  margin: 0;
+  text-transform: capitalize;
+}
+
+.advisor-heading .text-link {
+  margin: 0;
+}
+
+.advisor-status-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.status-pending {
+  border-top: 3px solid var(--gold);
+}
+
+.status-accepted {
+  border-top: 3px solid var(--success);
+}
+
+.status-refused {
+  border-top: 3px solid var(--danger);
+}
+
+.status-duration {
+  border-top: 3px solid var(--primary);
+}
+
+.status-duration .bank-kpi-value {
+  font-size: clamp(16px, 2vw, 23px);
+}
+
+.advisor-charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+.donut-layout {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 25px;
+  padding: 15px 0;
+}
+
+.credit-donut {
+  position: relative;
+  width: 155px;
+  height: 155px;
+  flex-shrink: 0;
+}
+
+.credit-donut svg {
+  width: 100%;
+  height: 100%;
+}
+
+.donut-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.donut-center strong {
+  font-size: 30px;
+  line-height: 1.2;
+}
+
+.donut-center small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.chart-legend {
+  flex: 1;
+  min-width: 0;
+}
+
+.chart-legend > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+  font-size: 12px;
+}
+
+.chart-legend strong {
+  margin-left: auto;
+}
+
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.accepted-dot {
+  background: var(--success);
+}
+
+.pending-dot {
+  background: var(--gold);
+}
+
+.refused-dot {
+  background: var(--danger);
+}
+
+.channel-item {
+  margin-top: 24px;
+}
+
+.channel-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+
+.channel-track {
+  height: 12px;
+  overflow: hidden;
+  background: #edf2f8;
+  border-radius: 20px;
+  margin-bottom: 8px;
+}
+
+.channel-fill {
+  height: 100%;
+  border-radius: 20px;
+  transition: width .35s ease;
+}
+
+.web-fill {
+  background: var(--primary);
+}
+
+.telegram-fill {
+  background: var(--gold);
+}
+
+.recent-credits {
+  min-width: 0;
+}
+
+.advisor-table-wrapper {
+  overflow-x: auto;
+}
+
+.advisor-table {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 12px;
+}
+
+.advisor-table th {
+  padding: 13px 12px;
+  background: var(--background);
+  color: var(--muted);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.advisor-table td {
+  padding: 16px 12px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.advisor-table tbody tr:hover {
+  background: #f8fafc;
+}
+
+.credit-amount {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.credit-status {
+  display: inline-block;
+  padding: 6px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  background: #edf2f8;
+}
+
+.pending-badge {
+  background: #f9f1df;
+  color: #85652f;
+}
+
+.accepted-badge {
+  background: #e7f5ee;
+  color: var(--success);
+}
+
+.refused-badge {
+  background: #fcecec;
+  color: var(--danger);
+}
+
+@media (max-width: 1200px) {
+  .advisor-status-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .advisor-charts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .advisor-status-grid {
+    gap: 12px;
+  }
+
+  .donut-layout {
+    flex-direction: column;
+  }
+
+  .chart-legend {
+    width: 100%;
+  }
+
+  .advisor-heading .bank-btn {
+    width: 100%;
+  }
+}
+
+@media (max-width: 380px) {
+  .advisor-status-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .channel-fill {
+    transition: none;
+  }
+}

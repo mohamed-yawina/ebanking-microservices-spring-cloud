@@ -1,0 +1,261 @@
+/* ===== LANDING ANIMATIONS ===== */
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(25px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cardFloat {
+  0%, 100% {
+    transform: translateY(0) rotate(-9deg);
+  }
+  50% {
+    transform: translateY(-16px) rotate(-6deg);
+  }
+}
+
+@keyframes panelFloat {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(10px);
+  }
+}
+
+@keyframes orbitPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: .6;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+}
+
+@keyframes chartGrow {
+  from {
+    transform: scaleY(.05);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes typingBounce {
+  0%, 60%, 100% {
+    transform: translateY(0);
+    opacity: .5;
+  }
+  30% {
+    transform: translateY(-5px);
+    opacity: 1;
+  }
+}
+
+@keyframes backgroundGlow {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+.hero-shell {
+  background: linear-gradient(
+    125deg, #0c203b, #142d50, #284b73, #0c203b
+  );
+  background-size: 300% 300%;
+  animation: backgroundGlow 18s ease infinite;
+}
+
+.hero-copy > * {
+  animation: fadeUp .8s ease both;
+}
+
+.hero-copy > :nth-child(2) {
+  animation-delay: .15s;
+}
+
+.hero-copy > :nth-child(3) {
+  animation-delay: .3s;
+}
+
+.hero-copy > :nth-child(4) {
+  animation-delay: .45s;
+}
+
+.hero-copy > :nth-child(5) {
+  animation-delay: .6s;
+}
+
+.visual-card {
+  animation: cardFloat 6s ease-in-out infinite;
+}
+
+.floating-security {
+  animation: panelFloat 5s ease-in-out infinite;
+}
+
+.floating-chart {
+  animation: panelFloat 6s ease-in-out infinite reverse;
+}
+
+.orbit {
+  animation: orbitPulse 7s ease-in-out infinite;
+}
+
+.orbit-two {
+  animation-delay: 1.5s;
+}
+
+.mini-chart i {
+  transform-origin: bottom;
+  animation: chartGrow 1.4s ease-out both;
+}
+
+.mini-chart i:nth-child(2) { animation-delay: .15s; }
+.mini-chart i:nth-child(3) { animation-delay: .3s; }
+.mini-chart i:nth-child(4) { animation-delay: .45s; }
+.mini-chart i:nth-child(5) { animation-delay: .6s; }
+.mini-chart i:nth-child(6) { animation-delay: .75s; }
+.mini-chart i:nth-child(7) { animation-delay: .9s; }
+
+.typing-indicator i {
+  animation: typingBounce 1.4s ease-in-out 3;
+}
+
+.typing-indicator i:nth-child(2) {
+  animation-delay: .15s;
+}
+
+.typing-indicator i:nth-child(3) {
+  animation-delay: .3s;
+}
+
+.gold-button, .nav-login, .outline-button, .advisor-button {
+  transition: transform .25s ease, box-shadow .25s ease,
+              background-color .25s ease;
+}
+
+.gold-button:not(:disabled):hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 28px #c4a46c55;
+}
+
+.advisor-button:not(:disabled):hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 28px #142d5033;
+}
+
+.landing section[id] {
+  scroll-margin-top: 24px;
+}
+
+.landing.motion-paused *,
+.landing.motion-paused *::before,
+.landing.motion-paused *::after {
+  animation-play-state: paused !important;
+}
+
+.landing.motion-paused .hero-copy > * {
+  animation: none;
+}
+
+.landing.motion-paused .mini-chart i {
+  animation: none;
+}
+
+.motion-toggle {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 12px;
+  min-height: 44px;
+  background: transparent;
+  color: #bdcce0;
+  border: 1px solid #ffffff30;
+  border-radius: 8px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+}
+
+@media(prefers-reduced-motion:reduce) {
+  .landing *, .landing *::before, .landing *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+
+  .service-card:hover, .technology-grid article:hover,
+  .gold-button:hover, .advisor-button:hover {
+    transform: none !important;
+  }
+}
+
+/* ===== SCROLL REVEAL ===== */
+
+@keyframes scrollReveal {
+  from {
+    opacity: .25;
+    transform: translateY(24px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.reveal-visible {
+  animation: scrollReveal .75s cubic-bezier(.22,1,.36,1) both;
+}
+
+.service-card.reveal-visible:nth-child(2),
+.service-card.reveal-visible:nth-child(5) {
+  animation-delay: .12s;
+}
+
+.service-card.reveal-visible:nth-child(3),
+.service-card.reveal-visible:nth-child(6) {
+  animation-delay: .24s;
+}
+
+.advisor-experience.reveal-visible,
+.ai-preview.reveal-visible {
+  animation-delay: .15s;
+}
+
+.motion-paused .reveal-visible,
+.reveal-visible:focus-within {
+  animation: none !important;
+  opacity: 1;
+}
+
+.experience-card > svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.advisor-button:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+@media(prefers-reduced-motion:reduce) {
+  .reveal-visible {
+    animation: none !important;
+    opacity: 1;
+  }
+}
