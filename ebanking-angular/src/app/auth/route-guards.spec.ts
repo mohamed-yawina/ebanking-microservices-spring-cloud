@@ -40,7 +40,7 @@ describe('Angular navigation RBAC', () => {
 
   it('loads protected banking screens on demand', () => {
     const protectedRoutes = routes.filter(route => route.data?.['roles']);
-    expect(protectedRoutes).toHaveLength(8);
+    expect(protectedRoutes).toHaveLength(10);
     expect(protectedRoutes.every(route => typeof route.loadComponent === 'function' && !route.component)).toBe(true);
   });
 
@@ -77,7 +77,7 @@ describe('Angular navigation RBAC', () => {
     auth.status.mockReturnValue('unauthenticated');
     auth.isAuthenticated.mockReturnValue(false);
     const harness = await RouterTestingHarness.create('/');
-    expect(harness.routeNativeElement?.textContent).toContain('Connexion requise');
+    expect(harness.routeNativeElement?.textContent).toContain('Accéder à mon espace');
     expect(auth.login).not.toHaveBeenCalled();
     expect(await TestBed.inject(Router).navigateByUrl('/accounts?view=details')).toBe(false);
     expect(auth.login).toHaveBeenCalledExactlyOnceWith('/accounts?view=details');

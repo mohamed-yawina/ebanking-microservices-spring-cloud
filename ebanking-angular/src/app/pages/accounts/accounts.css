@@ -226,3 +226,301 @@ th {
     flex-wrap: wrap;
   }
 }
+
+
+/* ===== PREMIUM BANKING ACCOUNTS ===== */
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.accounts-page {
+  color: var(--text);
+}
+
+.page-header h1 {
+  color: var(--primary);
+}
+
+.primary-btn,
+.secondary-btn,
+.details-btn,
+.edit-btn,
+.delete-btn {
+  min-height: 44px;
+  font-weight: 600;
+  transition: background .2s, box-shadow .2s;
+}
+
+.primary-btn {
+  background: var(--primary);
+  color: white;
+}
+
+.primary-btn:hover:not(:disabled) {
+  background: var(--primary-light);
+}
+
+.secondary-btn {
+  background: #edf2f8;
+  color: var(--primary);
+}
+
+.stat-card,
+.form-card,
+.details-card,
+.table-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  min-width: 0;
+}
+
+.stat-card {
+  position: relative;
+  overflow: hidden;
+  border-top: 3px solid var(--gold);
+}
+
+.stat-card h2 {
+  color: var(--primary);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-card:last-child {
+  background: linear-gradient(135deg, #142d50, #284b73);
+  border-color: var(--primary);
+  border-top-color: var(--gold);
+}
+
+.stat-card:last-child h2 {
+  color: white;
+}
+
+.stat-card:last-child span,
+.stat-card:last-child small {
+  color: #dce6f4;
+}
+
+.details-header {
+  flex-wrap: wrap;
+}
+
+.details-header h3,
+.table-header h3 {
+  margin: 0;
+  color: var(--primary);
+}
+
+.account-details-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.premium-account-card {
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+  min-height: 245px;
+  padding: 24px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #0c203b, #284b73);
+  color: white;
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.premium-account-card.saving-card {
+  background: linear-gradient(135deg, #344438, #647b60);
+}
+
+.card-top,
+.card-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 12px;
+}
+
+.card-top {
+  color: #e5c78e;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+.card-chip {
+  width: 43px;
+  height: 31px;
+  border-radius: 7px;
+  background: linear-gradient(135deg, #f2dba7, #ad8b49);
+  border: 1px solid #d9bd83;
+}
+
+.balance-label {
+  font-size: 12px;
+  color: #dce6f4;
+}
+
+.card-balance {
+  font-size: clamp(22px, 3vw, 34px);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.card-number {
+  font-family: monospace;
+  letter-spacing: 2px;
+  font-size: 15px;
+}
+
+.card-footer {
+  margin-top: auto;
+  color: #e2e8f0;
+}
+
+.account-information h4,
+.holder-section h4 {
+  color: var(--primary);
+  margin: 0 0 18px;
+}
+
+.information-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  margin: 0;
+}
+
+.information-grid > div {
+  padding: 14px;
+  background: #f4f7fb;
+  border-radius: 10px;
+  min-width: 0;
+}
+
+.information-grid > div:first-child {
+  grid-column: 1 / -1;
+}
+
+.information-grid dt {
+  color: var(--muted);
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+
+.information-grid dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.full-id {
+  font-family: monospace;
+  font-size: 13px;
+}
+
+.holder-section {
+  border-top: 1px solid var(--border);
+  margin-top: 24px;
+  padding-top: 20px;
+}
+
+.holder-grid {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  overflow-wrap: anywhere;
+}
+
+.holder-avatar {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  border-radius: 14px;
+  background: #f3ead9;
+  color: #85652f;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.holder-grid p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.table-responsive table {
+  min-width: 760px;
+}
+
+tbody tr:hover {
+  background: #f8fafc;
+}
+
+.type-badge {
+  background: #edf2f8;
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.details-btn {
+  background: var(--primary);
+  color: white;
+}
+
+.filters input {
+  min-width: 0;
+}
+
+.form-group input,
+.form-group select,
+.filters input,
+.filters select {
+  min-height: 44px;
+}
+
+@media (max-width: 1100px) {
+  .account-details-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .details-card,
+  .table-card,
+  .form-card {
+    padding: 16px;
+  }
+
+  .information-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .premium-account-card {
+    padding: 18px;
+  }
+
+  .filters {
+    width: 100%;
+  }
+
+  .filters > * {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button {
+    transition: none;
+  }
+}

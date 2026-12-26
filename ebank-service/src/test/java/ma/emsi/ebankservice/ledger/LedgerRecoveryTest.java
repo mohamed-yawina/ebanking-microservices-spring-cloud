@@ -28,6 +28,7 @@ class LedgerRecoveryTest {
                 "--spring.cloud.discovery.enabled=false", "--eureka.client.enabled=false",
                 "--spring.cloud.openfeign.client.config.customer-service.url=http://localhost:1",
                 "--spring.security.oauth2.resourceserver.jwt.jwk-set-uri=http://localhost:1/certs",
+                "--spring.security.oauth2.resourceserver.jwt.issuer-uri=http://localhost:1/realms/test",
                 "--server.port=0", "--spring.sql.init.mode=always", "--spring.jpa.hibernate.ddl-auto=update",
                 "--spring.datasource.url=jdbc:h2:file:" + dir.resolve("bank").toAbsolutePath(),
                 "--bank.require-accounts=true", "--bank.snapshot=" + snapshot,

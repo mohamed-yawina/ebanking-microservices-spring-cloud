@@ -1,9 +1,9 @@
-
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 
 import { Navbar } from './components/navbar/navbar';
 import { Sidebar } from './components/sidebar/sidebar';
+import { AuthService } from './auth/auth.service';
 
 @Component({
   selector: 'app-root',
@@ -14,4 +14,5 @@ import { Sidebar } from './components/sidebar/sidebar';
 })
 export class App {
   title = 'EBanking Microservices';
+  readonly auth = inject(AuthService);
 }

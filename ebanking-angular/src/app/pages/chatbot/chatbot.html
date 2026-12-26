@@ -1,126 +1,223 @@
+@if (sessionAuthorized) {
 
-@if (auth.isAuthenticated()) {
-<div class="chatbot-page">
+<div class="chatbot-page bank-page">
 
-  <div class="page-header">
+  <header class="bank-page-header">
     <div>
-      <h1>AI Banking Assistant</h1>
-      <p>
-        Assistant intelligent connecté à Gemini et MCP
-      </p>
+      <span class="bank-eyebrow">ASSISTANCE INTELLIGENTE</span>
+      <h1>Assistant IA</h1>
+      <p>Votre assistant bancaire personnel.</p>
     </div>
 
-    <button
-      type="button"
-      class="clear-btn"
-      (click)="clearChat()"
-      [disabled]="loading">
+    <button type="button"
+            class="bank-btn bank-btn-secondary"
+            (click)="clearChat()"
+            [disabled]="loading">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 5v14M5 12h14"/>
+      </svg>
       Nouvelle conversation
     </button>
-  </div>
+  </header>
 
-  <div class="chat-container">
+  <section class="chat-container">
 
-    <div class="chat-header">
-      <div class="avatar">AI</div>
+    <header class="chat-header">
 
-      <div>
-        <h3>Assistant bancaire</h3>
-        <span>Gemini + MCP Tools</span>
+      <div class="avatar">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="4" y="7" width="16" height="13" rx="4"/>
+          <path d="M12 3v4M8 12h.01M16 12h.01M9 16h6M2 11v5M22 11v5"/>
+        </svg>
       </div>
-    </div>
 
-    <div class="messages" #messagesContainer>
+      <div class="assistant-identity">
+        <h2>EBanking Assistant</h2>
+        <span>Gemini · MCP Tools</span>
+      </div>
+
+      <div class="assistant-status">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6zM9 12l2 2 4-4"/>
+        </svg>
+        Session authentifiée
+      </div>
+
+    </header>
+
+    <div class="messages"
+         #messagesContainer
+         role="log"
+         aria-label="Conversation bancaire"
+         aria-live="polite">
 
       @for (message of messages; track $index) {
 
-        <div
-          class="message"
-          [class.user]="message.role === 'user'">
+        <article class="message"
+                 [class.user]="message.role === 'user'">
 
-          <div class="message-avatar">
-            {{ message.role === 'user' ? 'Vous' : 'AI' }}
+          <div class="message-avatar" aria-hidden="true">
+
+            @if (message.role === 'user') {
+              <svg viewBox="0 0 24 24">
+                <circle cx="12" cy="7" r="4"/>
+                <path d="M4 21v-3a8 8 0 0 1 16 0v3"/>
+              </svg>
+            } @else {
+              <svg viewBox="0 0 24 24">
+                <rect x="4" y="7" width="16" height="13" rx="4"/>
+                <path d="M12 3v4M8 12h.01M16 12h.01M9 16h6"/>
+              </svg>
+            }
+
           </div>
 
           <div class="message-content">
 
-            <div
-              class="message-bubble"
-              [innerHTML]="formatMessage(message.content)">
+            <div class="message-author">
+              {{ message.role === 'user' ? 'Vous' : 'EBanking Assistant' }}
             </div>
+
+            @if (message.role === 'user') {
+              <div class="message-bubble user-text">{{ message.content }}</div>
+            } @else {
+              <div class="message-bubble"
+                   [innerHTML]="formatMessage(message.content)">
+              </div>
+            }
 
             <small>
               {{ message.timestamp.toLocaleTimeString(
                 'fr-FR',
-                {
-                  hour: '2-digit',
-                  minute: '2-digit'
-                }
+                { hour: '2-digit', minute: '2-digit' }
               ) }}
             </small>
 
           </div>
-        </div>
+
+        </article>
+
       }
 
       @if (loading) {
-        <div class="message">
-          <div class="message-avatar">AI</div>
+
+        <div class="message" role="status">
+
+          <div class="message-avatar" aria-hidden="true">IA</div>
 
           <div class="message-content">
+            <div class="message-author">EBanking Assistant</div>
+
             <div class="message-bubble typing">
-              L'assistant réfléchit...
+
+              <span class="typing-dots" aria-hidden="true">
+                <i></i><i></i><i></i>
+              </span>
+
+              <span>L'assistant réfléchit...</span>
+
             </div>
           </div>
+
         </div>
+
       }
 
     </div>
 
     @if (messages.length <= 1) {
-      <div class="suggestions">
 
-        @for (suggestion of suggestions; track suggestion) {
-          <button
-            type="button"
-            (click)="useSuggestion(suggestion)"
-            [disabled]="loading">
-            {{ suggestion }}
-          </button>
-        }
+      <section class="suggestions">
 
-      </div>
+        <h3>Comment puis-je vous aider ?</h3>
+
+        <div class="suggestion-grid">
+
+          @for (suggestion of suggestions; track suggestion) {
+
+            <button type="button"
+                    (click)="useSuggestion(suggestion)"
+                    [disabled]="loading">
+
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M21 11a9 9 0 0 1-9 9H3l2-5a9 9 0 1 1 16-4z"/>
+              </svg>
+
+              <span>{{ suggestion }}</span>
+
+              <svg class="suggestion-arrow"
+                   viewBox="0 0 24 24"
+                   aria-hidden="true">
+                <path d="m9 6 6 6-6 6"/>
+              </svg>
+
+            </button>
+
+          }
+
+        </div>
+
+      </section>
+
     }
 
     @if (error) {
-      <div class="error-message">
+      <div class="chat-error bank-alert" role="alert">
         {{ error }}
       </div>
     }
 
-    <form
-      class="chat-input"
-      (ngSubmit)="sendMessage()">
+    <footer class="chat-footer">
 
-      <input
-        type="text"
-        name="message"
-        [(ngModel)]="userMessage"
-        placeholder="Posez votre question..."
-        [disabled]="loading"
-        autocomplete="off"
-      />
+      <form class="chat-input"
+            (ngSubmit)="sendMessage()">
 
-      <button
-        type="submit"
-        [disabled]="loading || !userMessage.trim()">
-        {{ loading ? 'Patientez...' : 'Envoyer' }}
-      </button>
+        <input type="text"
+               name="message"
+               aria-label="Votre question bancaire"
+               [(ngModel)]="userMessage"
+               placeholder="Posez votre question bancaire..."
+               [disabled]="loading"
+               autocomplete="off"/>
 
-    </form>
+        <button type="submit"
+                class="bank-btn bank-btn-primary"
+                [disabled]="loading || !userMessage.trim()"
+                aria-label="Envoyer le message">
 
-  </div>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m22 2-7 20-4-9-9-4zM22 2 11 13"/>
+          </svg>
+
+          <span>{{ loading ? 'Patientez...' : 'Envoyer' }}</span>
+
+        </button>
+
+      </form>
+
+      <p class="security-note">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="5" y="10" width="14" height="11" rx="2"/>
+          <path d="M8 10V7a4 4 0 0 1 8 0v3"/>
+        </svg>
+        Ne partagez jamais vos mots de passe ou codes confidentiels.
+      </p>
+
+      <p class="ai-note">
+        Les réponses de l'IA peuvent contenir des erreurs.
+        Vérifiez les informations importantes.
+      </p>
+
+    </footer>
+
+  </section>
+
 </div>
+
 } @else {
-  <div class="error-message" role="alert">Session indisponible. Veuillez vous reconnecter.</div>
+
+  <div class="bank-alert" role="alert">
+    Session indisponible. Veuillez vous reconnecter.
+  </div>
+
 }

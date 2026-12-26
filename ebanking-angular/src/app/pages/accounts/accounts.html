@@ -1,10 +1,10 @@
 
 @if (auth.isAuthenticated()) {
-<section class="accounts-page">
+<section class="accounts-page bank-page">
 
-  <div class="page-header">
+  <div class="page-header bank-page-header">
     <div>
-      <h1>{{ canManage ? 'Accounts Management' : 'Mes comptes' }}</h1>
+      <span class="bank-eyebrow">ESPACE BANCAIRE</span><h1>{{ canManage ? 'Gestion des comptes' : 'Mes comptes' }}</h1>
       <p>{{ canManage ? 'Gestion des comptes bancaires' : 'Consultation de vos comptes bancaires personnels' }}</p>
     </div>
 
@@ -16,32 +16,32 @@
   </div>
 
   @if (success) {
-    <div class="alert success">{{ success }}</div>
+    <div class="alert success" role="status">{{ success }}</div>
   }
 
   @if (error) {
-    <div class="alert error">{{ error }}</div>
+    <div class="alert error" role="alert">{{ error }}</div>
   }
 
   @if (dataMatchesSession && !loading && (!error || accounts.length > 0)) {
   <div class="stats">
     <div class="stat-card">
-      <span>Total Accounts</span>
+      <span>Total des comptes</span>
       <h2>{{ totalAccounts }}</h2>
     </div>
 
     <div class="stat-card">
-      <span>Current Accounts</span>
+      <span>Comptes courants</span>
       <h2>{{ currentAccounts }}</h2>
     </div>
 
     <div class="stat-card">
-      <span>Saving Accounts</span>
+      <span>Comptes épargne</span>
       <h2>{{ savingAccounts }}</h2>
     </div>
 
     <div class="stat-card">
-      <span>Total Balance</span>
+      <span>Solde global</span>
       <h2>{{ totalBalance | number:'1.2-2' }}</h2>
       <small>Devise non définie</small>
     </div>
@@ -135,31 +135,73 @@
         </button>
       </div>
 
-      <p><strong>ID :</strong> {{ account.id }}</p>
-      <p>
-        <strong>Solde :</strong>
-        {{ account.balance | number:'1.2-2' }}
-      </p>
-      <p><strong>Type :</strong> {{ account.type }}</p>
-      <p>
-        <strong>Créé le :</strong>
-        {{ account.createdAt | date:'dd/MM/yyyy' }}
-      </p>
+      <div class="account-details-grid">
+        <div class="premium-account-card"
+             [class.saving-card]="account.type === 'SAVING_ACCOUNT'">
 
-      <h4>Informations du client (OpenFeign)</h4>
+          <div class="card-top">
+            <span>EBANKING AI</span>
+            <span>{{ account.type === 'CURRENT_ACCOUNT' ? 'COURANT' : 'EPARGNE' }}</span>
+          </div>
 
-      @if (account.customer) {
-        <p>
-          <strong>Nom :</strong>
-          {{ account.customer.name }}
-        </p>
-        <p>
-          <strong>Email :</strong>
-          {{ account.customer.email || 'Non disponible' }}
-        </p>
-      } @else {
-        <p>Informations client indisponibles.</p>
-      }
+          <div class="card-chip"></div>
+
+          <span class="balance-label">Solde du compte</span>
+          <strong class="card-balance">
+            {{ account.balance | number:'1.2-2' }}
+          </strong>
+
+          <div class="card-number">
+            **** **** **** {{ account.id.slice(-4).toUpperCase() }}
+          </div>
+
+          <div class="card-footer">
+            <span>{{ account.customer?.name || 'Titulaire du compte' }}</span>
+            <span>{{ account.createdAt | date:'MM/yyyy' }}</span>
+          </div>
+        </div>
+
+        <div class="account-information">
+          <h4>Informations bancaires</h4>
+
+          <dl class="information-grid">
+            <div>
+              <dt>Identifiant du compte</dt>
+              <dd class="full-id">{{ account.id }}</dd>
+            </div>
+            <div>
+              <dt>Type de compte</dt>
+              <dd>{{ account.type === 'CURRENT_ACCOUNT' ? 'Compte courant' : 'Compte épargne' }}</dd>
+            </div>
+            <div>
+              <dt>Date de création</dt>
+              <dd>{{ account.createdAt | date:'dd/MM/yyyy' }}</dd>
+            </div>
+            <div>
+              <dt>Identifiant client</dt>
+              <dd>#{{ account.customerId }}</dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+
+      <div class="holder-section">
+        <h4>Titulaire du compte</h4>
+
+        @if (account.customer) {
+          <div class="holder-grid">
+            <div class="holder-avatar" aria-hidden="true">
+              {{ account.customer.name.slice(0, 2).toUpperCase() }}
+            </div>
+            <div>
+              <strong>{{ account.customer.name }}</strong>
+              <p>{{ account.customer.email || 'Email non disponible' }}</p>
+            </div>
+          </div>
+        } @else {
+          <p>Informations client indisponibles.</p>
+        }
+      </div>
     </div>
   }
 
@@ -171,10 +213,10 @@
         <input
           type="text"
           [(ngModel)]="searchTerm"
-          placeholder="Rechercher ID ou client..."
+          placeholder="Rechercher un compte..." aria-label="Rechercher un compte"
         />
 
-        <select [(ngModel)]="typeFilter">
+        <select [(ngModel)]="typeFilter" aria-label="Filtrer par type de compte">
           <option value="ALL">Tous les types</option>
           <option value="CURRENT_ACCOUNT">Courant</option>
           <option value="SAVING_ACCOUNT">Épargne</option>
@@ -189,7 +231,7 @@
     @if (loading) {
       <p class="message">Chargement des comptes...</p>
     } @else if (dataMatchesSession && (!error || accounts.length > 0)) {
-      <div class="table-responsive">
+      <div class="table-responsive" tabindex="0" role="region" aria-label="Liste des comptes bancaires">
         <table>
           <thead>
             <tr>

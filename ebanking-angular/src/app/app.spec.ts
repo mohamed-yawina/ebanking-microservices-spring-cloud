@@ -16,12 +16,12 @@ describe('App', () => {
     expect(app).toBeTruthy();
   });
 
-  it('should render the banking dashboard shell', async () => {
+  it('should render the public shell without authenticated navigation', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('app-navbar h3')?.textContent).toContain('EBanking Microservices Dashboard');
-    expect(compiled.querySelectorAll('app-sidebar nav a')).toHaveLength(0);
+    expect(compiled.querySelector('app-navbar')).toBeNull();
+    expect(compiled.querySelector('app-sidebar')).toBeNull();
     expect(compiled.querySelector('main router-outlet')).not.toBeNull();
   });
 });

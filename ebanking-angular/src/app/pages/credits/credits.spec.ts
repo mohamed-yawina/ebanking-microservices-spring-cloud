@@ -52,7 +52,7 @@ describe('Credit interfaces and REST contract', () => {
     fixture.detectChanges();
     http.expectOne('/api/credits?page=0&size=20').flush(page([{ ...request, channel: 'TELEGRAM' }]));
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('tbody').textContent).toContain('TELEGRAM');
+    expect(fixture.nativeElement.querySelector('tbody').textContent).toContain('Telegram');
     expect(fixture.nativeElement.querySelector('code')).toBeNull();
     fixture.componentInstance.manageTelegram(false);
     http.expectNone('/api/credits/me/telegram');

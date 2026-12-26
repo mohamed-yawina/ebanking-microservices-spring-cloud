@@ -16,6 +16,10 @@ export const routes: Routes = [
   { path: 'analytics', loadComponent: () => import('./pages/analytics/analytics').then(m => m.Analytics), canActivate: [rolesGuard], data: { roles: ['ADVISOR'] } },
 
   { path: 'credit-statistics', loadComponent: () => import('./pages/credit-statistics/credit-statistics').then(m => m.CreditStatisticsPage), canActivate: [rolesGuard], data: { roles: ['ADVISOR'] } },
+  { path: 'statements', loadComponent: () => import('./pages/statements/statements').then(m => m.Statements), canActivate: [rolesGuard], data: { roles: ['CLIENT'] } },
+
+  { path: 'statements/:id', loadComponent: () => import('./pages/statement-details/statement-details').then(m => m.StatementDetails), canActivate: [rolesGuard], data: { roles: ['CLIENT'] } },
+
   { path: '403', component: AccessPage, data: { forbidden: true } },
 
   { path: '**', redirectTo: '403' }

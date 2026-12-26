@@ -97,6 +97,7 @@ services:
       - "127.0.0.1:8082:8082"
     environment:
       EUREKA_INSTANCE_HOSTNAME: ebank-service
+      STATEMENT_SERVICE_SUB: "${STATEMENT_SERVICE_SUB:?STATEMENT_SERVICE_SUB is required}"
       EBANK_DB_URL: jdbc:h2:file:/data/ebank-db
       BANK_REQUIRE_ACCOUNTS: "true"
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
@@ -471,6 +472,81 @@ services:
       retries: 5
       start_period: 60s
 
+  # ==========================================
+  # POSTGRESQL - STATEMENT DATABASE
+  # ==========================================
+  statement-db:
+    image: postgres:17-alpine
+    container_name: ebanking-statement-db
+
+    environment:
+      POSTGRES_DB: "${STATEMENT_DB_NAME:?STATEMENT_DB_NAME is required}"
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: "${STATEMENT_DB_ADMIN_PASSWORD:?STATEMENT_DB_ADMIN_PASSWORD is required}"
+      STATEMENT_DB_USERNAME: "${STATEMENT_DB_USERNAME:?STATEMENT_DB_USERNAME is required}"
+      STATEMENT_DB_PASSWORD: "${STATEMENT_DB_PASSWORD:?STATEMENT_DB_PASSWORD is required}"
+
+    volumes:
+      - statement-db-data:/var/lib/postgresql/data
+      - ./statement-db/01-create-statement-user.sql:/docker-entrypoint-initdb.d/01-create-statement-user.sql:ro
+
+    restart: unless-stopped
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$STATEMENT_DB_USERNAME\" -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  # ==========================================
+  # STATEMENT SERVICE - SPRING BATCH
+  # ==========================================
+  statement-service:
+    build:
+      context: ../statement-service
+      dockerfile: Dockerfile
+    image: ebanking-statement-service:1.0
+    container_name: ebanking-statement
+
+    expose:
+      - "8087"
+
+    environment:
+      CONFIG_SERVER_URL: http://config-service:8888
+      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/ebanking-realm
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/ebanking-realm/protocol/openid-connect/certs
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-service:8761/eureka/
+      EUREKA_SERVER_URL: http://discovery-service:8761/eureka/
+      EUREKA_INSTANCE_HOSTNAME: statement-service
+      STATEMENT_KEYCLOAK_CLIENT_SECRET: "${STATEMENT_KEYCLOAK_CLIENT_SECRET:?STATEMENT_KEYCLOAK_CLIENT_SECRET is required}"
+      STATEMENT_TOKEN_URL: http://keycloak:8080/realms/ebanking-realm/protocol/openid-connect/token
+      STATEMENT_EBANK_URL: http://ebank-service:8082
+      STATEMENT_DB_URL: "${STATEMENT_DB_URL:?STATEMENT_DB_URL is required}"
+      STATEMENT_DB_USERNAME: "${STATEMENT_DB_USERNAME:?STATEMENT_DB_USERNAME is required}"
+      STATEMENT_DB_PASSWORD: "${STATEMENT_DB_PASSWORD:?STATEMENT_DB_PASSWORD is required}"
+
+    depends_on:
+      discovery-service:
+        condition: service_healthy
+      config-service:
+        condition: service_healthy
+      statement-db:
+        condition: service_healthy
+      ebank-service:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+
+    restart: unless-stopped
+
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8087/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
+
 networks:
   events:
     internal: true
@@ -482,4 +558,6 @@ volumes:
   keycloak-db-data:
     driver: local
   credit-db-data:
+    driver: local
+  statement-db-data:
     driver: local

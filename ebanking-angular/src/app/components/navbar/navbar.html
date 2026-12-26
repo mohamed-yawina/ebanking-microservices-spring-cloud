@@ -1,21 +1,55 @@
-
 <header class="navbar">
-  <h3>{{ auth.isAuthenticated() && !auth.getRoles().includes('ADVISOR') ? 'EBanking Microservices — Espace client' : 'EBanking Microservices Dashboard' }}</h3>
+  <div class="navbar-heading">
+    <h3>{{ spaceLabel }}</h3>
+    <span>Votre banque digitale</span>
+  </div>
+
   <div class="navbar-session">
-    <span class="project-label">EMSI — Projet Microservices</span>
     @if (auth.isAuthenticated()) {
+
+      <div class="session-status">
+        <span class="status-dot"></span>
+        Session authentifiée
+      </div>
+
+      <div class="session-divider"></div>
+
+      <div class="avatar" aria-hidden="true">
+        {{ initials }}
+      </div>
+
       <div class="session-identity">
         <span class="session-name">{{ auth.getDisplayName() }}</span>
-        <span>{{ auth.getRoles().join(' / ') }}</span>
+        <span class="session-role">{{ auth.getRoles().join(' / ') }}</span>
       </div>
-      <button type="button" (click)="auth.logout()">Déconnexion</button>
-    } @else if (auth.status() === 'initializing' || auth.status() === 'uninitialized' || auth.status() === 'authenticating' || auth.status() === 'refreshing' || auth.status() === 'signing-out') {
+
+      <button class="logout-btn" type="button"
+              (click)="auth.logout()"
+              aria-label="Déconnexion"
+              title="Déconnexion">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M10 17l5-5-5-5m5 5H3M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5"/>
+        </svg>
+        <span>Déconnexion</span>
+      </button>
+
+    } @else if (
+      auth.status() === 'initializing' ||
+      auth.status() === 'uninitialized' ||
+      auth.status() === 'authenticating' ||
+      auth.status() === 'refreshing' ||
+      auth.status() === 'signing-out'
+    ) {
       <span role="status">Session en cours…</span>
     } @else {
       @if (auth.status() === 'error') {
         <span role="status">Session indisponible</span>
       }
-      <button type="button" (click)="auth.login()">Connexion</button>
+
+      <button class="login-btn" type="button"
+              (click)="auth.login()">
+        Connexion
+      </button>
     }
   </div>
 </header>

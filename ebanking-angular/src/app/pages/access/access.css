@@ -1,0 +1,87 @@
+:host{display:block;min-width:0}
+.landing{background:#f4f7fb;color:#142d50}
+.container{width:min(1320px,90%);margin-inline:auto}
+.hero-shell{
+  background:radial-gradient(ellipse at 80% 40%,#284b73,#0c203b 65%);
+  color:white;overflow:hidden
+}
+.public-nav{
+  display:flex;align-items:center;justify-content:space-between;
+  gap:24px;min-height:96px;border-bottom:1px solid #ffffff18
+}
+.brand{display:flex;align-items:center;gap:12px;color:white;text-decoration:none}
+.brand-icon{
+  display:grid;place-items:center;width:46px;height:46px;
+  border-radius:12px;background:#c4a46c;color:#142d50
+}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;
+  stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.brand strong{display:block;font-size:21px}
+.brand small{display:block;color:#c4a46c;font-size:9px;letter-spacing:2px;margin-top:4px}
+.public-nav nav{display:flex;gap:30px}
+.public-nav nav a{color:#dce6f4;text-decoration:none;font-size:14px}
+.public-nav nav a:hover{color:#e5c78e}
+.nav-login,.gold-button,.outline-button{
+  display:inline-flex;align-items:center;justify-content:center;
+  gap:14px;min-height:46px;padding:13px 22px;border-radius:9px;
+  font:inherit;font-size:13px;font-weight:600;text-decoration:none;cursor:pointer
+}
+.nav-login,.outline-button{
+  border:1px solid #c4a46c;color:#e5c78e;background:transparent
+}
+.gold-button{background:#c4a46c;color:#0c203b;border:1px solid #c4a46c}
+.gold-button:hover{background:#e5c78e}
+.nav-login:hover,.outline-button:hover{background:#ffffff10}
+button:disabled{opacity:.6;cursor:wait}
+.hero{
+  display:grid;grid-template-columns:1.15fr 1fr;
+  align-items:center;gap:48px;min-height:540px;padding-block:60px
+}
+.hero-eyebrow,.section-eyebrow{
+  font-size:11px;font-weight:700;letter-spacing:2px;color:#c4a46c
+}
+.gold-dot{display:inline-block;width:8px;height:8px;border-radius:50%;
+  background:#c4a46c;margin-right:8px}
+h1{font-size:clamp(36px,4.5vw,66px);line-height:1.12;letter-spacing:-2px;margin:24px 0}
+h1 span{display:block;color:#e5c78e}
+.hero-description{color:#bdcce0;font-size:17px;line-height:1.8;max-width:570px}
+.hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin:30px 0}
+.trust-line{display:flex;align-items:center;gap:10px;color:#bdcce0;font-size:12px}
+.trust-line svg{color:#c4a46c;width:20px;height:20px}
+.auth-error{color:#fecaca;font-size:13px}
+.hero-visual{position:relative;min-height:400px;display:grid;place-items:center}
+.orbit{position:absolute;border:1px solid #c4a46c26;border-radius:50%;aspect-ratio:1}
+.orbit-one{width:90%}
+.orbit-two{width:72%}
+.visual-card{
+  position:relative;width:min(360px,78%);aspect-ratio:1.65;
+  padding:25px;background:linear-gradient(135deg,#42638a,#142d50 75%);
+  border:1px solid #c4a46c;border-radius:20px;
+  box-shadow:0 30px 60px #0005;transform:rotate(-9deg)
+}
+.visual-card-top,.visual-card-bottom{display:flex;justify-content:space-between;align-items:center}
+.visual-card-top strong{font-size:19px}
+.visual-card-top span,.visual-card-bottom span{color:#e5c78e;font-size:10px;letter-spacing:2px}
+.chip{width:42px;height:32px;border-radius:7px;margin-top:24px;
+  background:repeating-linear-gradient(90deg,#c4a46c 0 12px,#a48650 12px 13px)}
+.card-number{font-size:20px;letter-spacing:4px;margin:18px 0;color:#dce6f4}
+.card-circles{display:flex}
+.card-circles i{width:28px;height:28px;border-radius:50%;background:#c4a46c}
+.card-circles i+i{margin-left:-10px;background:#e5c78e88}
+.floating-security,.floating-chart{
+  position:absolute;background:white;color:#142d50;
+  border-radius:13px;box-shadow:0 18px 40px #0003
+}
+.floating-security{top:28px;left:0;padding:15px;display:flex;align-items:center;gap:12px}
+.security-symbol{display:grid;place-items:center;width:34px;height:34px;
+  border-radius:50%;background:#e5f5ed;color:#16805b;font-weight:700}
+.floating-security strong,.floating-chart strong{display:block;font-size:14px}
+.floating-security small,.floating-chart small,.floating-chart>span{
+  color:#64748b;font-size:11px
+}
+.floating-chart{bottom:12px;right:0;width:220px;padding:18px}
+.floating-chart strong{margin:6px 0 15px}
+.mini-chart{display:flex;align-items:flex-end;gap:8px;height:65px}
+.mini-chart i{flex:1;background:#284b73;border-radius:4px 4px 0 0}
+.mini-chart i:last-child{background:#c4a46c}
+.floating-chart small{display:block;margin-top:8px}

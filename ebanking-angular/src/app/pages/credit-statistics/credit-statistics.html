@@ -1,8 +1,8 @@
-﻿<section class="statistics-page">
+<section class="statistics-page bank-page">
 
-  <header class="page-header">
+  <header class="page-header bank-page-header">
     <div>
-      <span class="eyebrow">ESPACE CONSEILLER</span>
+      <span class="bank-eyebrow">ESPACE CONSEILLER</span>
       <h1>Dashboard Crédit</h1>
       <p>Suivi et analyse des demandes de crédit bancaire.</p>
     </div>
@@ -24,7 +24,7 @@
 
     <div class="source-banner">
       <div>
-        <strong>Angular &amp; Telegram</strong>
+        <span class="source-eyebrow">PILOTAGE DES FINANCEMENTS</span><strong>Angular &amp; Telegram</strong>
         <p>Actualisation automatique toutes les 30 secondes</p>
       </div>
       <span>
@@ -36,7 +36,7 @@
 
     <form class="panel" (ngSubmit)="applyFilters()">
 
-      <h2>Filtres d'analyse</h2>
+      <span class="bank-eyebrow">PERIODE D'ANALYSE</span><h2>Filtres d'analyse</h2>
       <p class="muted">
         Sélectionnez la période de soumission des demandes (UTC).
       </p>
@@ -204,7 +204,7 @@
         </article>
 
         <article class="panel">
-          <h2>Répartition par canal</h2>
+          <span class="bank-eyebrow">ORIGINE DES DEMANDES</span><h2>Répartition par canal</h2>
           <p class="muted">Origine des demandes de crédit</p>
 
           <div class="channel">

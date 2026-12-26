@@ -1,6 +1,6 @@
-<section class="credits-page">
-  <header class="page-header">
-    <div><h1>{{ advisor ? 'Credit requests' : 'Mes demandes de crédit' }}</h1>
+<section class="credits-page bank-page">
+  <header class="page-header bank-page-header">
+    <div><span class="bank-eyebrow">FINANCEMENT BANCAIRE</span><h1>{{ advisor ? 'Gestion des demandes de credit' : 'Mes demandes de crédit' }}</h1>
       <p>{{ advisor ? 'Consultez et traitez les demandes reçues.' : 'Suivez vos demandes et leur décision.' }}</p></div>
   </header>
 
@@ -9,8 +9,19 @@
 
   @if (!advisor) {
     @if (canLink) {
-      <section class="confirm" aria-label="Association Telegram">
-        <h2>Telegram</h2>
+      <section class="confirm telegram-card" aria-label="Association Telegram">
+        <div class="telegram-heading">
+  <div class="telegram-icon" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+      <path d="M22 2 7 13l-5-2L22 2Z"/>
+      <path d="m22 2-5 20-10-9"/>
+    </svg>
+  </div>
+  <div>
+    <h2>Assistant Telegram</h2>
+    <p>Associez votre compte pour effectuer et suivre vos demandes depuis Telegram.</p>
+  </div>
+</div>
         <button type="button" class="secondary-btn" [disabled]="linking" (click)="manageTelegram(false)">Générer un code</button>
         <button type="button" class="secondary-btn" [disabled]="linking" (click)="manageTelegram(true)">Révoquer le lien et le code</button>
         @if (telegramCode) {
@@ -21,7 +32,11 @@
       </section>
     }
     <form class="credit-form" (ngSubmit)="$event.preventDefault(); prepareConfirmation()">
-      <h2>Nouvelle demande</h2>
+      <div class="credit-form-heading">
+  <span class="bank-eyebrow">VOTRE PROJET</span>
+  <h2>Nouvelle demande de financement</h2>
+  <p>Renseignez le montant souhaite et la duree de remboursement.</p>
+</div>
       <label>Montant demandé
         <input name="amount" type="number" min="0.01" step="0.01" required [(ngModel)]="amount">
       </label>
@@ -32,7 +47,7 @@
     </form>
     @if (showConfirmation && amount !== null && durationMonths !== null && amount > 0 && durationMonths > 0) {
       <div class="confirm" role="group" aria-label="Confirmation de la demande">
-        <p>Confirmez-vous une demande de {{ amount | currency:'MAD':'symbol':'1.2-2' }} sur {{ durationMonths }} mois ?</p>
+        <h2>Confirmation de votre demande</h2><p>Confirmez-vous une demande de {{ amount | currency:'MAD':'symbol':'1.2-2' }} sur {{ durationMonths }} mois ?</p>
         <button type="button" class="primary-btn" (click)="submit()" [disabled]="saving">Confirmer l’envoi</button>
         <button type="button" class="secondary-btn" (click)="showConfirmation = false">Modifier</button>
       </div>
@@ -48,13 +63,21 @@
     </div>
   }
 
+  <div class="history-heading">
+    <div>
+      <span class="bank-eyebrow">SUIVI DES FINANCEMENTS</span>
+      <h2>{{ advisor ? 'Demandes recues' : 'Historique de mes demandes' }}</h2>
+    </div>
+    <button class="secondary-btn" type="button" (click)="load()" [disabled]="loading || saving">Actualiser</button>
+  </div>
+
   @if (loading) { <p class="state" role="status">Chargement des demandes…</p> }
   @else if (!requests.length) { <p class="state">Aucune demande à afficher.</p> }
   @else {
-    <div class="table-wrap"><table><thead><tr><th>Référence</th><th>Montant</th><th>Durée</th><th>Canal</th><th>Statut</th><th>Soumise le</th><th></th></tr></thead>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Historique des demandes"><table><thead><tr><th>Référence</th><th>Montant</th><th>Durée</th><th>Canal</th><th>Statut</th><th>Soumise le</th><th></th></tr></thead>
       <tbody>@for (item of requests; track item.id) { <tr>
-        <td>{{ item.reference }}</td><td>{{ item.amount | currency:'MAD':'symbol':'1.2-2' }}</td><td>{{ item.durationMonths }} mois</td>
-        <td>{{ item.channel }}</td><td><span class="badge" [class]="'badge ' + item.status.toLowerCase()">{{ item.status }}</span></td>
+        <td class="credit-reference" [title]="item.reference">{{ item.reference }}</td><td>{{ item.amount | currency:'MAD':'symbol':'1.2-2' }}</td><td>{{ item.durationMonths }} mois</td>
+        <td>{{ item.channel === 'ANGULAR' ? 'Application web' : 'Telegram' }}</td><td><span class="badge" [class]="'badge ' + item.status.toLowerCase()">{{ item.status === 'PENDING' ? 'En attente' : item.status === 'ACCEPTED' ? 'Acceptée' : 'Refusée' }}</span></td>
         <td>{{ item.submittedAt | date:'mediumDate' }}</td><td><button class="secondary-btn" type="button" (click)="view(item)">Détails</button></td>
       </tr> }</tbody></table></div>
     <div class="pagination"><button class="secondary-btn" (click)="changePage(-1)" [disabled]="page === 0">Précédent</button>
@@ -63,9 +86,9 @@
 
   @if (selected; as item) {
     <article class="details" aria-label="Détail de la demande">
-      <div class="details-heading"><h2>{{ item.reference }}</h2><button class="secondary-btn" (click)="selected = null">Fermer</button></div>
+      <div class="details-heading"><div><span class="bank-eyebrow">DETAIL DU FINANCEMENT</span><h2>{{ item.reference }}</h2></div><button class="secondary-btn" (click)="selected = null">Fermer</button></div>
       <dl><dt>Montant</dt><dd>{{ item.amount | currency:'MAD':'symbol':'1.2-2' }}</dd>
-        <dt>Durée</dt><dd>{{ item.durationMonths }} mois</dd><dt>Statut</dt><dd>{{ item.status }}</dd>
+        <dt>Durée</dt><dd>{{ item.durationMonths }} mois</dd><dt>Statut</dt><dd>{{ item.status === 'PENDING' ? 'En attente' : item.status === 'ACCEPTED' ? 'Acceptée' : 'Refusée' }}</dd>
         <dt>Soumise le</dt><dd>{{ item.submittedAt | date:'medium' }}</dd>
         @if (item.decidedAt) { <dt>Décidée le</dt><dd>{{ item.decidedAt | date:'medium' }}</dd> }
         @if (item.status === 'REFUSED' && item.decisionReason) { <dt>Motif du refus</dt><dd>{{ item.decisionReason }}</dd> }

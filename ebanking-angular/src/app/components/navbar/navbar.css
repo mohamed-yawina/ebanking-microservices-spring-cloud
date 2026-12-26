@@ -1,64 +1,197 @@
+:host {
+  display: block;
+}
 
 .navbar {
-  height: 75px;
-  background: white;
-  padding: 0 30px;
+  min-height: var(--navbar-height);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid #e2e8f0;
+  gap: 20px;
+  padding: 14px 30px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
 }
 
-.navbar h3 {
-  margin: 0;
-  color: #0f172a;
+.navbar-heading {
+  min-width: 0;
 }
 
-.navbar span {
-  color: #64748b;
-  font-size: 14px;
+.navbar-heading h3 {
+  margin: 0 0 4px;
+  color: var(--primary);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.navbar-heading > span {
+  font-size: 12px;
+  color: var(--muted);
 }
 
 .navbar-session {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 14px;
+  min-width: 0;
+}
+
+.session-status {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--success);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--success);
+}
+
+.session-divider {
+  height: 32px;
+  width: 1px;
+  background: var(--border);
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  background: #e7eef7;
+  border: 1px solid #d7e1ee;
+  color: var(--primary);
+  border-radius: 50%;
+  font-size: 14px;
+  font-weight: 700;
 }
 
 .session-identity {
   display: flex;
   flex-direction: column;
   gap: 3px;
+  min-width: 0;
 }
 
-.navbar .session-name {
-  color: #0f172a;
+.session-name {
+  color: var(--primary);
   font-weight: 600;
+  font-size: 13px;
+  overflow-wrap: anywhere;
 }
 
-.navbar button {
-  padding: 8px 12px;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
+.session-role {
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: .6px;
+}
+
+.logout-btn,
+.login-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 9px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  font-weight: 600;
+  transition: background .2s ease;
+}
+
+.logout-btn {
   background: white;
-  color: #0f172a;
-  font: inherit;
-  font-size: 14px;
-  cursor: pointer;
+  border: 1px solid var(--border);
+  color: var(--primary);
 }
 
-.navbar button:hover {
-  background: #f1f5f9;
+.logout-btn:hover {
+  background: #fef2f2;
+  color: var(--danger);
+  border-color: #fecaca;
 }
 
-@media (max-width: 900px) {
-  .project-label {
+.logout-btn svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.login-btn {
+  background: var(--primary);
+  border: 1px solid var(--primary);
+  color: white;
+}
+
+.login-btn:hover {
+  background: var(--primary-light);
+}
+
+@media (max-width: 1100px) {
+  .session-status,
+  .session-divider {
     display: none;
   }
-  .navbar-session {
-    gap: 8px;
-  }
+}
+
+@media (max-width: 760px) {
   .navbar {
-    padding: 0 16px;
+    padding: 14px 16px;
+    gap: 12px;
+  }
+
+  .navbar-session {
+    gap: 9px;
+  }
+
+  .navbar-heading h3 {
+    font-size: 15px;
+  }
+
+  .navbar-heading > span {
+    display: none;
+  }
+
+  .avatar {
+    width: 34px;
+    height: 34px;
+    font-size: 12px;
+  }
+
+  .logout-btn {
+    padding: 10px;
+  }
+
+  .logout-btn span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 400px) {
+  .navbar {
+    flex-wrap: wrap;
+  }
+
+  .navbar-session {
+    flex-wrap: wrap;
   }
 }

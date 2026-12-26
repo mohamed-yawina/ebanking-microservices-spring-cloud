@@ -31,6 +31,7 @@ describe('Role-based banking interfaces', () => {
     fixture.detectChanges();
     http.expectOne('/api/customers/me').flush(client);
     http.expectOne('/api/accounts/customer/1').flush([account]);
+    http.expectOne('/api/statements/me').flush([]);
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain(client.name);
     expect(fixture.componentInstance.totalBalance).toBe(123);
@@ -99,10 +100,10 @@ describe('Role-based banking interfaces', () => {
     const fixture = TestBed.createComponent(Sidebar);
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Mon profil');
-    expect(fixture.nativeElement.textContent).not.toContain('Customers');
+    expect(fixture.nativeElement.querySelector('a[href="/customers"]')).toBeNull();
     roles.set(['ADVISOR']);
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('Customers');
+    expect(fixture.nativeElement.querySelector('a[href="/customers"]')).not.toBeNull();
     expect(fixture.nativeElement.textContent).not.toContain('Mon profil');
     roles.set(['UNKNOWN']);
     fixture.detectChanges();

@@ -1,4 +1,4 @@
-﻿import {
+import {
   Component,
   DestroyRef,
   OnInit,
@@ -41,7 +41,7 @@ import {
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './credit-statistics.html',
-  styleUrl: './credit-statistics.css'
+  styleUrls: ['./credit-statistics.css', './credit-statistics-premium.css']
 })
 export class CreditStatisticsPage implements OnInit {
 

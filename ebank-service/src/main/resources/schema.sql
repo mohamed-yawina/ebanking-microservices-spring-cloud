@@ -13,3 +13,15 @@ CREATE TABLE IF NOT EXISTS ledger (
 );
 CREATE INDEX IF NOT EXISTS statement_idx ON ledger(account, booked_at, seq);
 CREATE INDEX IF NOT EXISTS relay_idx ON ledger(published_at, seq);
+
+-- Persistent account ownership for monthly bank statements.
+CREATE TABLE IF NOT EXISTS account_ownership (
+    account_id VARCHAR(255) PRIMARY KEY,
+    customer_id BIGINT NOT NULL,
+    registered_at TIMESTAMP WITH TIME ZONE
+        NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CHECK (customer_id > 0)
+);
+
+CREATE INDEX IF NOT EXISTS account_ownership_customer_idx
+    ON account_ownership(customer_id);

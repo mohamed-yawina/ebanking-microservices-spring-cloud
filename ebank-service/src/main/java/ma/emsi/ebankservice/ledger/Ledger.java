@@ -21,6 +21,7 @@ import static org.springframework.http.HttpStatus.*;
 public class Ledger {
     private final BankAccountRepository accounts;
     private final JdbcTemplate db;
+    private final AccountOwnership ownership;
 
     public enum Direction { DEBIT, CREDIT }
     public record Request(UUID operationId, Direction direction, BigDecimal amount) {}
@@ -48,23 +49,49 @@ public class Ledger {
     public BankAccount open(BankAccount account) {
         validateBalance(account.getBalance());
         if (account.getBalance().stripTrailingZeros().scale() > 2) throw new ResponseStatusException(BAD_REQUEST);
+        if (account.getId() == null || account.getId().isBlank()) {
+            throw new ResponseStatusException(BAD_REQUEST);
+        }
+
+        Long previousOperations = db.queryForObject(
+                "select count(*) from ledger where account = ?",
+                Long.class, account.getId());
+
+        Long previousOwners = db.queryForObject(
+                "select count(*) from account_ownership where account_id = ?",
+                Long.class, account.getId());
+
+        if (accounts.existsById(account.getId())
+                || previousOperations == null || previousOperations != 0
+                || previousOwners == null || previousOwners != 0) {
+            throw new ResponseStatusException(
+                    CONFLICT, "Account identifier already used");
+        }
+
+        ownership.register(account.getId(), account.getCustomerId());
         return accounts.save(account);
     }
 
     public BankAccount update(String id, BankAccount input) {
         BankAccount account = lock(id);
+        if (!Objects.equals(account.getCustomerId(), input.getCustomerId())) {
+            throw new ResponseStatusException(CONFLICT, "Account ownership cannot be changed");
+        }
+        ownership.ensureOwner(id, account.getCustomerId());
         validateBalance(input.getBalance());
         BigDecimal delta = input.getBalance().subtract(account.getBalance());
         if (delta.signum() != 0) {
             append(account, new Request(UUID.randomUUID(), delta.signum() > 0 ? Direction.CREDIT : Direction.DEBIT, delta.abs()));
         }
         account.setType(input.getType());
-        account.setCustomerId(input.getCustomerId());
+
         return account;
     }
 
     public void close(String id) {
-        accounts.delete(lock(id));
+        BankAccount account = lock(id);
+        ownership.ensureOwner(id, account.getCustomerId());
+        accounts.delete(account);
     }
 
     public Entry post(String id, Request request) {
@@ -72,6 +99,7 @@ public class Ledger {
                 || request.amount().signum() <= 0 || request.amount().stripTrailingZeros().scale() > 2)
             throw new ResponseStatusException(BAD_REQUEST);
         BankAccount account = lock(id);
+        ownership.ensureOwner(id, account.getCustomerId());
         var existing = db.query("select * from ledger where account=? and operation_id=?", ROW, id, request.operationId());
         if (existing.isEmpty()) return append(account, request);
         Entry entry = existing.get(0);

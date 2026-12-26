@@ -54,6 +54,12 @@ public class GatewaySecurityConfig {
                         .accessDeniedHandler(new BearerTokenServerAccessDeniedHandler()))
                 .authorizeExchange(exchanges -> exchanges
                         .pathMatchers(HttpMethod.GET, "/actuator/health").permitAll()
+                .pathMatchers(HttpMethod.POST, "/statements/generate").hasRole("ADVISOR")
+                .pathMatchers("/statements/generate").denyAll()
+                .pathMatchers(HttpMethod.GET, "/statements/me").hasRole("CLIENT")
+                .pathMatchers("/statements/me").denyAll()
+                .pathMatchers(HttpMethod.GET, "/statements/{id}", "/statements/{id}/pdf").hasRole("CLIENT")
+                .pathMatchers("/statements", "/statements/**").denyAll()
                         .pathMatchers(HttpMethod.GET, "/analytics/accounts/{id}", "/accounts/{id}/operations").hasRole("ADVISOR")
                         .pathMatchers(HttpMethod.POST, "/accounts/{id}/operations").hasRole("ADVISOR")
                         .pathMatchers(HttpMethod.GET, "/chat").hasAnyRole("CLIENT", "ADVISOR")

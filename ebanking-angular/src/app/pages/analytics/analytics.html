@@ -1,8 +1,8 @@
-﻿<section class="analytics-page">
+<section class="analytics-page bank-page">
 
-  <header class="page-header">
+  <header class="page-header bank-page-header">
     <div>
-      <span class="eyebrow">ESPACE CONSEILLER</span>
+      <span class="bank-eyebrow">ESPACE CONSEILLER</span>
       <h1>Analytics bancaire</h1>
       <p>Suivi des opérations bancaires en temps quasi réel.</p>
     </div>
@@ -144,14 +144,14 @@
         <div class="stats-grid">
 
           <article class="stat-card">
-            <span class="stat-icon blue">#</span>
+            <span class="stat-icon blue" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span>
             <h3>Nombre d'opérations</h3>
             <div class="stat-value">{{ data.totals.count }}</div>
             <p>Transactions enregistrées</p>
           </article>
 
           <article class="stat-card">
-            <span class="stat-icon green">+</span>
+            <span class="stat-icon green" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 8v10h10"/></svg></span>
             <h3>Total des crédits</h3>
             <div class="stat-value positive">
               {{ data.totals.credit | number:'1.2-2' }}
@@ -161,7 +161,7 @@
           </article>
 
           <article class="stat-card">
-            <span class="stat-icon red">−</span>
+            <span class="stat-icon red" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 18 18 6M8 6h10v10"/></svg></span>
             <h3>Total des débits</h3>
             <div class="stat-value negative">
               {{ data.totals.debit | number:'1.2-2' }}
@@ -171,7 +171,7 @@
           </article>
 
           <article class="stat-card">
-            <span class="stat-icon blue">↗</span>
+            <span class="stat-icon blue" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 17 6-6 4 4 8-10M15 5h6v6"/></svg></span>
             <h3>Flux net</h3>
             <div class="stat-value"
               [class.positive]="netFlow() >= 0"

@@ -231,8 +231,15 @@ class EbankAuthorizationTest extends EbankSecurityTestSupport {
         mvc.perform(put("/accounts/{id}", id).header(HttpHeaders.AUTHORIZATION, "Bearer advisor-token")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"balance\":750,\"customerId\":2,\"type\":\"SAVING_ACCOUNT\"}"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.balance").value(750))
-                .andExpect(jsonPath("$.customerId").value(2));
+                .andExpect(status().isConflict());
+
+        mvc.perform(put("/accounts/{id}", id).header(HttpHeaders.AUTHORIZATION, "Bearer advisor-token")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"balance\":750,\"customerId\":3,\"type\":\"SAVING_ACCOUNT\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.balance").value(750))
+                .andExpect(jsonPath("$.customerId").value(3))
+                .andExpect(jsonPath("$.type").value("SAVING_ACCOUNT"));
         mvc.perform(delete("/accounts/{id}", id).header(HttpHeaders.AUTHORIZATION, "Bearer advisor-token"))
                 .andExpect(status().isNoContent());
         assertThat(repository.existsById(id)).isFalse();

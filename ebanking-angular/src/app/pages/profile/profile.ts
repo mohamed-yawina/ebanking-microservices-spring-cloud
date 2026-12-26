@@ -1,3 +1,4 @@
+import { RouterLink } from '@angular/router';
 import { ChangeDetectorRef, Component, DestroyRef, inject, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../auth/auth.service';
@@ -8,7 +9,8 @@ import { apiErrorMessage } from '../../services/api-error';
 @Component({
   selector: 'app-profile',
   templateUrl: './profile.html',
-  styleUrl: '../dashboard/dashboard.css'
+  imports: [RouterLink],
+  styleUrl: './profile.css'
 })
 export class Profile implements OnInit {
   private readonly personalBanking = inject(PersonalBankingService);
@@ -17,9 +19,18 @@ export class Profile implements OnInit {
   readonly auth = inject(AuthService);
   profile: Customer | null = null;
   private loadedSubject?: string;
-  get visibleProfile() { return this.loadedSubject && this.loadedSubject === this.auth.getSubject() ? this.profile : null; }
+  get visibleProfile() { return this.auth.isAuthenticated() && this.auth.getRoles().includes('CLIENT') && this.loadedSubject && this.loadedSubject === this.auth.getSubject() ? this.profile : null; }
   loading = false;
   error = '';
+
+  initials(name: string): string {
+    return name.trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map(part => part.charAt(0).toUpperCase())
+      .join('') || 'CL';
+  }
 
   ngOnInit(): void { this.loadProfile(); }
 
