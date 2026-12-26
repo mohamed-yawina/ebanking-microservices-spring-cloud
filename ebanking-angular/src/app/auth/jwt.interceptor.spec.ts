@@ -14,11 +14,13 @@ describe('JWT interceptor', () => {
     status: vi.fn(),
     refreshToken: vi.fn(),
     getAccessToken: vi.fn(),
+    getSessionSubject: vi.fn(),
     getSubject: vi.fn()
   };
 
   beforeEach(() => {
     vi.resetAllMocks();
+    auth.getSessionSubject.mockReturnValue('subject-1');
     auth.status.mockReturnValue('authenticated');
     auth.refreshToken.mockResolvedValue(true);
     auth.getAccessToken.mockReturnValue('synthetic-token');
@@ -166,6 +168,62 @@ describe('JWT interceptor', () => {
     (await requestFor('/api/accounts/account-1')).flush(null, { status: 401, statusText: 'Unauthorized' });
     expect((await result).status).toBe(401);
     expect(auth.refreshToken).toHaveBeenCalledTimes(1);
+  });
+
+  it('attaches JWT to deposit POST without automatic replay', async () => {
+    const url = '/api/accounts/account-1/operations';
+    const payload = {
+      operationId: 'test-operation',
+      direction: 'CREDIT',
+      amount: 100
+    };
+
+    const result = firstValueFrom(http.post(url, payload)).catch(e => e);
+    const request = await requestFor(url);
+
+    expect(request.request.headers.get('Authorization'))
+      .toBe('Bearer synthetic-token');
+    expect(request.request.body).toEqual(payload);
+
+    request.flush(null, {
+      status: 401,
+      statusText: 'Unauthorized'
+    });
+
+    expect((await result).status).toBe(401);
+    expect(auth.refreshToken).toHaveBeenCalledTimes(1);
+    requests.expectNone(url);
+  });
+
+  it('never sends deposit credentials to an external origin', async () => {
+    const url = 'https://external.example/api/accounts/account-1/operations';
+
+    const result = firstValueFrom(http.post(url, {}, {
+      headers: { Authorization: 'Bearer synthetic-token' }
+    }));
+
+    const request = requests.expectOne(url);
+    expect(request.request.headers.has('Authorization')).toBe(false);
+    request.flush({});
+    await result;
+  });
+
+  it('blocks deposit if subject changes during token renewal', async () => {
+    const url = '/api/accounts/account-1/operations';
+
+    let renew!: (valid: boolean) => void;
+    auth.refreshToken.mockReturnValue(
+      new Promise<boolean>(resolve => { renew = resolve; })
+    );
+
+    const result = firstValueFrom(http.post(url, {})).catch(e => e);
+
+    auth.getSubject.mockReturnValue('subject-2');
+    auth.getAccessToken.mockReturnValue('another-user-token');
+    renew(true);
+
+    expect((await result).status).toBe(401);
+    requests.expectNone(url);
   });
 
   it('does not replay a Chatbot consultation on 401', async () => {

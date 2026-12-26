@@ -6,6 +6,8 @@ import { Observable } from 'rxjs';
 import {
   BankAccount,
   BankAccountDetails,
+  DepositRequest,
+  DepositResult,
   BankAccountPayload
 } from '../models/bank-account';
 
@@ -57,6 +59,13 @@ export class BankAccountService {
     return this.http.put<BankAccount>(
       `${this.apiUrl}/${encodeURIComponent(id)}`,
       account
+    );
+  }
+
+  deposit(id: string, request: DepositRequest): Observable<DepositResult> {
+    return this.http.post<DepositResult>(
+      `${this.apiUrl}/${encodeURIComponent(id)}/operations`,
+      request
     );
   }
 

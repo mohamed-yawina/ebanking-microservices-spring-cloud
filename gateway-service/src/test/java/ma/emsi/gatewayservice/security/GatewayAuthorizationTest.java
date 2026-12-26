@@ -214,7 +214,7 @@ class GatewayAuthorizationTest extends GatewaySecurityTestSupport {
     }
 
     @ParameterizedTest
-    @CsvSource({"GET,/accounts/1/operations,advisor-token", "POST,/accounts/1/operations,advisor-token",
+    @CsvSource({"GET,/accounts/1/operations,advisor-token",
             "GET,/analytics/accounts/1,advisor-token"})
     void advisorLedgerRoutes(String method, String path, String token) {
         client.method(HttpMethod.valueOf(method)).uri(path).exchange().expectStatus().isUnauthorized();
@@ -222,6 +222,32 @@ class GatewayAuthorizationTest extends GatewaySecurityTestSupport {
                 .exchange().expectStatus().isForbidden();
         client.method(HttpMethod.valueOf(method)).uri(path).headers(headers -> headers.setBearerAuth(token))
                 .exchange().expectStatus().isOk();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"client-token", "advisor-token"})
+    void depositAuthorizedRolesReachUpstream(String token) {
+        client.post().uri("/accounts/1/operations")
+                .headers(headers -> headers.setBearerAuth(token))
+                .exchange().expectStatus().isOk()
+                .expectBody(String.class).isEqualTo("upstream");
+    }
+
+    @Test
+    void depositRequiresAuthentication() {
+        client.post().uri("/accounts/1/operations")
+                .exchange().expectStatus().isUnauthorized();
+
+        client.post().uri("/accounts/1/operations")
+                .headers(headers -> headers.setBearerAuth("invalid-token"))
+                .exchange().expectStatus().isUnauthorized();
+    }
+
+    @Test
+    void depositRejectsUnknownRole() {
+        client.post().uri("/accounts/1/operations")
+                .headers(headers -> headers.setBearerAuth("unknown-token"))
+                .exchange().expectStatus().isForbidden();
     }
 
     @ParameterizedTest

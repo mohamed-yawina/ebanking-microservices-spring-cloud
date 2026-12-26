@@ -141,3 +141,74 @@ L'audit npm actualisé a échoué au niveau du registre (`ECONNRESET`) malgré u
 Deux exemples confirmés sur les versions verrouillées sont [CVE-2026-4800 (lodash)](https://github.com/advisories/GHSA-r5fr-rjxr-66jc) et [CVE-2025-66031 (node-forge)](https://github.com/advisories/GHSA-554w-wpv2-vw27). Newman 6.2.3 est disponible mais déclare encore lodash 4.17.21. Playwright Core 1.66.1 est disponible. Ces mises à jour doivent être testées avant adoption, avec un audit de la nouvelle arborescence. Un simple changement de Newman ne garantit pas la disparition des alertes transitives.
 
 La correction compatible privilégiée est de migrer à terme les sept assertions publiques restantes vers `fetch` natif, comme les assertions authentifiées déjà migrées, puis de retirer Newman des dépendances du runner. Les collections Postman restent importables pour les contrôles manuels locaux. Aucun `npm audit fix --force` ni changement de version n'a été exécuté. Lorsque le registre répond à nouveau, relancer `npm.cmd audit --prefix tests`, analyser les dépendances résiduelles et vérifier le callback synthétique ainsi que la campagne PKCE après une mise à jour ciblée.
+
+---
+
+## Mission 4.9.5 — Campagne JWT réels
+
+Exécution UTC : 2026-12-26T21:17:00.787Z
+
+**RÉUSSIE — PASS 48 · FAIL 0 · BLOCKED 0**
+
+Les tests dépendant d’un token absent sont BLOCKED. Un échec de connexion ou de validation obligatoire est FAIL.
+
+| Périmètre | Test | Résultat | Détail |
+|---|---|---|---|
+| Git | Branche feature/ebanking-v2 | PASS |  |
+| Docker | Keycloak et sa base sains | PASS |  |
+| Public | Discovery HTTP 200 | PASS |  |
+| Public | Discovery issuer and local endpoints | PASS |  |
+| Public | Authorization Code and PKCE S256 advertised | PASS |  |
+| Public | JWKS HTTP 200 | PASS |  |
+| Public | RSA signing key for RS256 | PASS |  |
+| Public | Missing token HTTP 401 | PASS |  |
+| Public | Invalid token HTTP 401 | PASS |  |
+| Associations | Configuration Customer déployée disponible | PASS |  |
+| client1 | Capture OAuth et state | PASS | Location HTTP |
+| client1 | Échange du code PKCE | PASS |  |
+| client1 | Signature JWT RS256 via JWKS | PASS |  |
+| client1 | Issuer exact | PASS |  |
+| client1 | Audience ebanking-api | PASS |  |
+| client1 | exp obligatoire, iat et durée 300 s | PASS |  |
+| client1 | nbf facultatif et valide | PASS |  |
+| client1 | sub non vide et compte attendu | PASS |  |
+| client1 | Rôle realm attendu | PASS |  |
+| client1 | Association sub effective Customer | PASS | Association confirmée (sub masqué) |
+| client1 | UserInfo HTTP 200 | PASS | HTTP 200 |
+| client1 | UserInfo sub cohérent | PASS |  |
+| client2 | Capture OAuth et state | PASS | Location HTTP |
+| client2 | Échange du code PKCE | PASS |  |
+| client2 | Signature JWT RS256 via JWKS | PASS |  |
+| client2 | Issuer exact | PASS |  |
+| client2 | Audience ebanking-api | PASS |  |
+| client2 | exp obligatoire, iat et durée 300 s | PASS |  |
+| client2 | nbf facultatif et valide | PASS |  |
+| client2 | sub non vide et compte attendu | PASS |  |
+| client2 | Rôle realm attendu | PASS |  |
+| client2 | Association sub effective Customer | PASS | Association confirmée (sub masqué) |
+| client2 | UserInfo HTTP 200 | PASS | HTTP 200 |
+| client2 | UserInfo sub cohérent | PASS |  |
+| advisor1 | Capture OAuth et state | PASS | Location HTTP |
+| advisor1 | Échange du code PKCE | PASS |  |
+| advisor1 | Signature JWT RS256 via JWKS | PASS |  |
+| advisor1 | Issuer exact | PASS |  |
+| advisor1 | Audience ebanking-api | PASS |  |
+| advisor1 | exp obligatoire, iat et durée 300 s | PASS |  |
+| advisor1 | nbf facultatif et valide | PASS |  |
+| advisor1 | sub non vide et compte attendu | PASS |  |
+| advisor1 | Rôle realm attendu | PASS |  |
+| advisor1 | UserInfo HTTP 200 | PASS | HTTP 200 |
+| advisor1 | UserInfo sub cohérent | PASS |  |
+| Identités | Trois sub distincts | PASS |  |
+| Associations | Deux CLIENT associés à des IDs distincts | PASS |  |
+| Expiration | UserInfo avec token expiré HTTP 401 | PASS | HTTP 401 |
+
+Les contrôles publics utilisent Node fetch. Les vrais tokens sont validés avec Node crypto et fetch, puis conservés exclusivement en mémoire.
+
+Reproduction depuis la racine du dépôt :
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tests/scripts/test-keycloak.ps1 -LoginTimeoutSeconds 300
+```
+
+Ajouter -ApiSmoke pour les consultations HTTP Gateway en lecture seule, pendant que chaque token est encore valide.

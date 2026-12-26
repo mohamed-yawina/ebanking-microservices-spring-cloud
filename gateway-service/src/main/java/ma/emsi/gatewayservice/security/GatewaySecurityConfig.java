@@ -61,7 +61,7 @@ public class GatewaySecurityConfig {
                 .pathMatchers(HttpMethod.GET, "/statements/{id}", "/statements/{id}/pdf").hasRole("CLIENT")
                 .pathMatchers("/statements", "/statements/**").denyAll()
                         .pathMatchers(HttpMethod.GET, "/analytics/accounts/{id}", "/accounts/{id}/operations").hasRole("ADVISOR")
-                        .pathMatchers(HttpMethod.POST, "/accounts/{id}/operations").hasRole("ADVISOR")
+                        .pathMatchers(HttpMethod.POST, "/accounts/{id}/operations").hasAnyRole("CLIENT", "ADVISOR")
                         .pathMatchers(HttpMethod.GET, "/chat").hasAnyRole("CLIENT", "ADVISOR")
                         .pathMatchers(HttpMethod.GET, "/customers/me").hasRole("CLIENT")
                         .pathMatchers("/customers/me").denyAll()

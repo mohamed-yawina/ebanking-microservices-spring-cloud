@@ -4,7 +4,7 @@ import { catchError, defer, from, map, of, switchMap, throwError } from 'rxjs';
 import { AuthService } from './auth.service';
 
 const GATEWAY_ORIGIN = 'http://localhost:8080';
-const API_PATH = /^\/(?:customers(?:\/(?:me|\d+))?|accounts(?:\/(?:customer\/\d+|[A-Za-z0-9_-]+(?:\/details)?))?|credits(?:\/(?:me(?:\/telegram)?|[A-Za-z0-9_-]+(?:\/(?:accept|refuse))?)?)?|analytics\/accounts\/[A-Za-z0-9_-]+|statements\/(?:me|generate|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(?:\/pdf)?)|chat)$/;
+const API_PATH = /^\/(?:customers(?:\/(?:me|\d+))?|accounts(?:\/(?:customer\/\d+|[A-Za-z0-9_-]+(?:\/(?:details|operations))?))?|credits(?:\/(?:me(?:\/telegram)?|[A-Za-z0-9_-]+(?:\/(?:accept|refuse))?)?)?|analytics\/accounts\/[A-Za-z0-9_-]+|statements\/(?:me|generate|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(?:\/pdf)?)|chat)$/;
 
 function gatewayPath(rawUrl: string, document: Document): string | undefined {
   try {
@@ -47,9 +47,10 @@ export const jwtInterceptor: HttpInterceptorFn = (request, next) => {
     return next(cleanRequest);
   }
 
+  const originalSubject = auth.getSessionSubject();
   return tokenAfterRefresh(auth).pipe(switchMap(token => {
     const subject = auth.getSubject();
-    if (!token || !subject) {
+    if (!token || !subject || subject !== originalSubject) {
       return throwError(() => new HttpErrorResponse({ status: 401, statusText: 'Authentication required' }));
     }
 

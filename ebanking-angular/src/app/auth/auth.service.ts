@@ -33,6 +33,16 @@ export class AuthService {
     return this.isAuthenticated() ? this.keycloak.token : undefined;
   }
 
+  getSessionSubject(): string | undefined {
+    const status = this.status();
+
+    if (status !== 'authenticated' && status !== 'refreshing') {
+      return undefined;
+    }
+
+    return this.keycloak.tokenParsed?.sub;
+  }
+
   getSubject(): string | undefined {
     return this.isAuthenticated() ? this.keycloak.tokenParsed?.sub : undefined;
   }

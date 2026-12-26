@@ -353,6 +353,93 @@ class EbankAuthorizationTest extends EbankSecurityTestSupport {
         assertThat(CUSTOMER.customerCalls.get()).isZero();
     }
 
+    @Test
+    void clientDepositIsSecureAndIdempotent() throws Exception {
+        String id = accountId(1L);
+        String url = "/accounts/" + id + "/operations";
+        var before = repository.findById(id).orElseThrow().getBalance();
+
+        String body = """
+                {"operationId":"8de14888-b2d6-4247-97b7-178e62ff3425","direction":"CREDIT","amount":100.00}
+                """;
+
+        for (int i = 0; i < 2; i++) {
+            mvc.perform(post(url)
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer owner-token")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(body))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.direction").value("CREDIT"));
+        }
+
+        mvc.perform(get(url)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer advisor-token"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].resultingBalance")
+                        .value(before.add(new java.math.BigDecimal("100")).doubleValue()));
+    }
+
+    @Test
+    void clientCannotDepositOnAnotherAccount() throws Exception {
+        String body = """
+                {"operationId":"8de14888-b2d6-4247-97b7-178e62ff3426","direction":"CREDIT","amount":100}
+                """;
+
+        mvc.perform(post("/accounts/{id}/operations", accountId(2L))
+                .header(HttpHeaders.AUTHORIZATION, "Bearer owner-token")
+                .header("X-Customer-Id", "2")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void clientCannotWithdrawMoney() throws Exception {
+        mvc.perform(post("/accounts/{id}/operations", accountId(1L))
+                .header(HttpHeaders.AUTHORIZATION, "Bearer owner-token")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"operationId":"8de14888-b2d6-4247-97b7-178e62ff3427","direction":"DEBIT","amount":100}
+                    """))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void clientCannotDepositNegativeAmount() throws Exception {
+        mvc.perform(post("/accounts/{id}/operations", accountId(1L))
+                .header(HttpHeaders.AUTHORIZATION, "Bearer owner-token")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"operationId":"8de14888-b2d6-4247-97b7-178e62ff3428","direction":"CREDIT","amount":-100}
+                    """))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void unlinkedClientCannotDeposit() throws Exception {
+        mvc.perform(post("/accounts/{id}/operations", accountId(1L))
+                .header(HttpHeaders.AUTHORIZATION, "Bearer unlinked-token")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"operationId":"8de14888-b2d6-4247-97b7-178e62ff3429","direction":"CREDIT","amount":100}
+                    """))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void customerOutagePreventsClientDeposit() throws Exception {
+        CUSTOMER.mode = CustomerHttpStub.Mode.UNAVAILABLE;
+
+        mvc.perform(post("/accounts/{id}/operations", accountId(1L))
+                .header(HttpHeaders.AUTHORIZATION, "Bearer owner-token")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"operationId":"8de14888-b2d6-4247-97b7-178e62ff3430","direction":"CREDIT","amount":100}
+                    """))
+                .andExpect(status().isServiceUnavailable());
+    }
+
     private String accountId(long customerId) {
         return repository.findByCustomerId(customerId).get(0).getId();
     }

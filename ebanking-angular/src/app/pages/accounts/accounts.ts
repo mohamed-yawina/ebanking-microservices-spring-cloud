@@ -32,7 +32,7 @@ import {
   standalone: true,
   imports: [FormsModule, DecimalPipe, DatePipe],
   templateUrl: './accounts.html',
-  styleUrl: './accounts.css'
+  styleUrls: ['./accounts.css', './accounts-deposit.css']
 })
 export class Accounts implements OnInit {
 
@@ -75,6 +75,154 @@ export class Accounts implements OnInit {
     customerId: 0
   };
 
+  depositAccount: BankAccount | null = null;
+  depositAmount: number | null = null;
+  depositConfirmed = false;
+  depositSaving = false;
+  depositError = '';
+  private depositSubject?: string;
+  private pendingDeposit?: {
+    operationId: string;
+    direction: 'CREDIT';
+    amount: number;
+  };
+
+  get depositLocked(): boolean { return !!this.pendingDeposit; }
+
+  get canDeposit(): boolean {
+    return this.dataMatchesSession
+      && !this.canManage
+      && this.auth.getRoles().includes('CLIENT');
+  }
+
+  get depositSessionValid(): boolean {
+    return this.canDeposit
+      && !!this.depositSubject
+      && this.depositSubject === this.auth.getSubject();
+  }
+
+  get visibleDepositAccount(): BankAccount | null {
+    return this.depositSessionValid ? this.depositAccount : null;
+  }
+
+  get validDepositAmount(): boolean {
+    const amount = this.depositAmount;
+    return typeof amount === 'number'
+      && Number.isFinite(amount)
+      && amount > 0
+      && Number.isSafeInteger(Math.round(amount * 100))
+      && Math.abs(amount * 100 - Math.round(amount * 100)) < 0.000001;
+  }
+
+  openDeposit(account: BankAccount): void {
+    if (!this.canDeposit || this.loading || this.saving
+        || this.detailsLoading || this.depositSaving
+        || this.pendingDeposit) return;
+
+    const owned = this.accounts.find(a =>
+      a.id === account.id && a.customerId === this.customers[0]?.id
+    );
+
+    if (!owned) return;
+
+    this.depositAccount = owned;
+    this.depositSubject = this.auth.getSubject();
+    this.depositAmount = null;
+    this.depositConfirmed = false;
+    this.depositError = '';
+    this.error = '';
+    this.success = '';
+    this.selectedAccount = null;
+    this.cdr.markForCheck();
+  }
+
+  cancelDeposit(): void {
+    if (this.depositSaving || this.pendingDeposit) return;
+    this.depositAccount = null;
+    this.depositAmount = null;
+    this.depositConfirmed = false;
+    this.depositSubject = undefined;
+    this.depositError = '';
+  }
+
+  submitDeposit(): void {
+    if (!this.depositSessionValid || !this.depositAccount
+        || !this.validDepositAmount || !this.depositConfirmed
+        || this.depositSaving || this.loading || this.detailsLoading) return;
+
+    const accountId = this.depositAccount.id;
+    const subject = this.depositSubject;
+    const amount = Number(this.depositAmount);
+
+    if (!this.accounts.some(a =>
+      a.id === accountId && a.customerId === this.customers[0]?.id
+    )) return;
+
+    if (!this.pendingDeposit) {
+      this.pendingDeposit = {
+        operationId: crypto.randomUUID(),
+        direction: 'CREDIT',
+        amount
+      };
+    }
+
+    const request = this.pendingDeposit;
+
+    if (request.amount !== amount) return;
+
+    this.depositSaving = true;
+    this.depositError = '';
+    this.cdr.markForCheck();
+
+    this.accountService.deposit(accountId, request)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: result => {
+          this.depositSaving = false;
+
+          if (this.auth.getSubject() !== subject
+              || !this.depositSessionValid) {
+            this.pendingDeposit = undefined;
+            this.cancelDeposit();
+            this.cdr.markForCheck();
+            return;
+          }
+
+          if (result.operationId !== request.operationId
+              || result.direction !== 'CREDIT'
+              || result.amount !== request.amount) {
+            this.depositError = 'Resultat inattendu. Reessayez avec la meme reference.';
+            this.cdr.markForCheck();
+            return;
+          }
+
+          this.pendingDeposit = undefined;
+          this.cancelDeposit();
+          this.success = 'Depot effectue avec succes.';
+          this.loadAccounts();
+          this.cdr.markForCheck();
+        },
+        error: err => {
+          this.depositSaving = false;
+
+          if (this.auth.getSubject() !== subject
+              || !this.depositSessionValid) {
+            this.pendingDeposit = undefined;
+            this.cancelDeposit();
+            this.cdr.markForCheck();
+            return;
+          }
+
+
+
+          this.depositError = apiErrorMessage(
+            err, 'Depot non confirme. Reessayez avec la meme reference.'
+          );
+          this.cdr.markForCheck();
+        }
+      });
+  }
+
   ngOnInit(): void {
     this.loadAccounts();
   }
@@ -103,6 +251,7 @@ export class Accounts implements OnInit {
   }
 
   get filteredAccounts(): BankAccount[] {
+    if (!this.dataMatchesSession) return [];
     const term = this.searchTerm.toLowerCase().trim();
 
     return this.accounts.filter(account => {
@@ -130,7 +279,7 @@ export class Accounts implements OnInit {
   }
 
   loadAccounts(): void {
-    if (this.loading || this.detailsLoading) return;
+    if (this.loading || this.detailsLoading || this.depositSaving) return;
     this.accounts = [];
     this.customers = [];
     this.selectedAccount = null;
@@ -253,7 +402,7 @@ export class Accounts implements OnInit {
   }
 
   viewDetails(account: BankAccount): void {
-    if (!this.auth.isAuthenticated() || this.loading || this.detailsLoading || this.saving) return;
+    if (!this.dataMatchesSession || this.loading || this.detailsLoading || this.saving || this.depositSaving) return;
     const owner = this.customers[0]?.id;
     if (!this.canManage && (owner !== account.customerId
         || !this.accounts.some(owned => owned.id === account.id && owned.customerId === owner))) {

@@ -120,6 +120,77 @@
     </div>
   }
 
+  @if (visibleDepositAccount; as account) {
+    <section class="form-card deposit-panel" aria-labelledby="deposit-title">
+
+      <span class="bank-eyebrow">OPERATION BANCAIRE</span>
+      <h2 id="deposit-title">Effectuer un d&eacute;p&ocirc;t</h2>
+      <p>Cr&eacute;ditez votre compte bancaire personnel.</p>
+
+      <div class="deposit-account-summary">
+        <span>Compte **** {{ account.id.slice(-4).toUpperCase() }}</span>
+        <small>Solde actuel</small>
+        <strong>{{ account.balance | number:'1.2-2' }}</strong>
+      </div>
+
+      @if (depositError) {
+        <div class="alert error" role="alert">{{ depositError }}</div>
+      }
+
+      <form (ngSubmit)="submitDeposit()">
+        <div class="form-group">
+          <label for="deposit-amount">Montant du d&eacute;p&ocirc;t</label>
+          <input
+            id="deposit-amount"
+            name="depositAmount"
+            type="number"
+            min="0.01"
+            step="0.01"
+            required
+            [(ngModel)]="depositAmount"
+            (ngModelChange)="depositConfirmed = false"
+            [disabled]="depositSaving || depositLocked"
+          />
+        </div>
+
+        @if (validDepositAmount) {
+          <div class="deposit-summary">
+            <span>Montant du d&eacute;p&ocirc;t</span>
+            <strong>+ {{ depositAmount | number:'1.2-2' }}</strong>
+            <span>Nouveau solde estim&eacute;</span>
+            <strong>{{ account.balance + (depositAmount || 0) | number:'1.2-2' }}</strong>
+          </div>
+        }
+
+        <label class="deposit-confirmation">
+          <input type="checkbox"
+                 name="depositConfirmed"
+                 [(ngModel)]="depositConfirmed"
+                 [disabled]="depositSaving"/>
+          Je confirme le montant du d&eacute;p&ocirc;t.
+        </label>
+
+        <div class="form-actions">
+          <button type="submit" class="primary-btn"
+                  [disabled]="!validDepositAmount || !depositConfirmed || depositSaving || loading || detailsLoading">
+            {{ depositSaving ? 'Traitement...' : depositLocked ? 'Reessayer le depot' : 'Confirmer le depot' }}
+          </button>
+
+          <button type="button" class="secondary-btn"
+                  (click)="cancelDeposit()"
+                  [disabled]="depositSaving || depositLocked">
+            Annuler
+          </button>
+        </div>
+
+        <p class="deposit-note">
+          Op&eacute;ration simul&eacute;e dans le cadre du projet acad&eacute;mique.
+          Aucun encaissement r&eacute;el.
+        </p>
+      </form>
+    </section>
+  }
+
   @if (detailsLoading) {
     <div class="form-card">
       Chargement des détails...
@@ -282,6 +353,15 @@
                     >
                       Détails
                     </button>
+
+                    @if (canDeposit) {
+                      <button type="button"
+                              class="deposit-btn"
+                              (click)="openDeposit(account)"
+                              [disabled]="depositSaving || depositLocked || detailsLoading || loading">
+                        + D&eacute;p&ocirc;t
+                      </button>
+                    }
 
                     @if (canManage) {
                     <button

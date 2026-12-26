@@ -45,7 +45,7 @@ public class EbankSecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
                         .requestMatchers(HttpMethod.GET, "/accounts").hasRole("ADVISOR")
                         .requestMatchers(HttpMethod.GET, "/accounts/{id}/operations").hasRole("ADVISOR")
-                        .requestMatchers(HttpMethod.POST, "/accounts/{id}/operations").hasRole("ADVISOR")
+                        .requestMatchers(HttpMethod.POST, "/accounts/{id}/operations").hasAnyRole("CLIENT", "ADVISOR")
                         .requestMatchers(HttpMethod.GET, "/accounts/{id}", "/accounts/{id}/details",
                                 "/accounts/customer/{customerId}").hasAnyRole("CLIENT", "ADVISOR")
                         .requestMatchers(HttpMethod.POST, "/accounts").hasRole("ADVISOR")

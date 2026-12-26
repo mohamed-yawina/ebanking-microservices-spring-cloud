@@ -22,3 +22,16 @@ export interface BankAccountPayload {
   type: AccountType;
   customerId: number;
 }
+
+export interface DepositRequest {
+  operationId: string;
+  direction: 'CREDIT';
+  amount: number;
+}
+
+export interface DepositResult {
+  operationId: string;
+  direction: 'CREDIT';
+  amount: number;
+  resultingBalance: number;
+}
